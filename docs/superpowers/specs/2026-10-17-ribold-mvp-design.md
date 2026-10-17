@@ -31,7 +31,10 @@ In scope:
 Out of scope for v0.1.0, planned later:
 
 - translational efficiency with paired RNA-seq (deltaTE / DESeq2
-  interaction, v0.2)
+  interaction, v0.2). This includes an RNA-seq-only read-length equalization
+  option, on by default: hard-trim RNA-seq reads to the Ribo-seq length so
+  both assays have the same mappability, as nf-core's
+  `--equalise_read_lengths` does.
 - UMI extraction and deduplication
 - bigWig coverage tracks
 - Ribo-TISH quality cross-check
@@ -132,9 +135,15 @@ is reduced to single-end reads at trimming. Every rule after
   must verify this on the PE test sample: CDS assignment with `-s 1` should
   be well above `-s 2`.
 - Length window: `min_len`/`max_len` apply to the final reads (the merged
-  insert for PE). fastp's length filter runs on the reads before merging, so
-  for PE the window is enforced with a second, single-end fastp pass over the
-  merged output. That pass runs in the same rule and the same container.
+  insert for PE). fastp's length filter runs on the reads before merging,
+  and its `--trim_tail` runs before adapter removal. Trimming therefore
+  always takes two fastp passes, in the same rule and container:
+  - pass 1 removes adapters, applies `trim_front` and quality trimming, and
+    merges PE reads
+  - pass 2 applies `trim_tail` (SE and `r1` mode) and the length window
+
+  In PE merge mode, `trim_tail` is applied in pass 1 as `--trim_front2`,
+  because the insert's 3′ end is at the 5′ end of R2.
 
 ## Rules and data flow
 
