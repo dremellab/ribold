@@ -4,7 +4,7 @@
 
 rule fastqc_raw:
     input:
-        fastq=get_fastq,
+        fastq=get_r1,
     output:
         html=join(RESULTSDIR, "{sample}", "fastqc", "{sample}.raw_fastqc.html"),
         zip=join(RESULTSDIR, "{sample}", "fastqc", "{sample}.raw_fastqc.zip"),
@@ -35,14 +35,14 @@ rule fastqc_raw:
 
 rule trim_adapters:
     input:
-        fastq=get_fastq,
+        fastq=get_r1,
     output:
         trimmed=join(RESULTSDIR, "{sample}", "trim", "{sample}.trimmed.fastq.gz"),
         html=join(RESULTSDIR, "{sample}", "trim", "{sample}.fastp_report.html"),
         json=join(RESULTSDIR, "{sample}", "trim", "{sample}.fastp_report.json"),
     params:
         sample="{sample}",
-        length_required=str(config["trim"]["length_required"]),
+        length_required=str(config["trim"]["min_len"]),
         qualified_quality_phred=str(config["trim"]["qualified_quality_phred"]),
     threads: _get_threads("trim_adapters", profile_config)
     resources:

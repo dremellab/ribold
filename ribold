@@ -666,7 +666,7 @@ def write_config(
 
 
 def write_samples_template(path: pathlib.Path) -> None:
-    header = "sampleName\tgroupName\tpath_to_fastq\n"
+    header = "sampleName\tgroupName\tpath_to_R1\tpath_to_R2\n"
     path.write_text(header)
 
 

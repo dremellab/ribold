@@ -10,8 +10,18 @@ def _logdir(rule_name):
 ###################################################################################
 
 
-def get_fastq(wildcards):
-    return SAMPLESDF.loc[SAMPLESDF["sampleName"] == wildcards.sample, "path_to_fastq"].values[0]
+def get_r1(wildcards):
+    return SAMPLESDF.loc[wildcards.sample, "path_to_R1"]
+
+
+def get_r2(wildcards):
+    return SAMPLESDF.loc[wildcards.sample, "path_to_R2"]
+
+
+def get_raw_fastqs(wildcards):
+    if SAMPLE2LAYOUT[wildcards.sample] == "PE":
+        return [get_r1(wildcards), get_r2(wildcards)]
+    return [get_r1(wildcards)]
 
 
 ###################################################################################
@@ -104,39 +114,23 @@ if not os.path.exists(TMPDIR):
 for varname in ["WORKDIR", "SCRIPTS_DIR", "RESOURCES_DIR", "FASTAS_GTFS_DIR", "REF_DIR", "TEMPDIR"]:
     globals()[varname] = globals()[varname].rstrip(r"\/")
 
-# read in the samplesheet
+# read in and validate the samplesheet (see workflow/scripts/_samples.py)
+sys.path.insert(0, SCRIPTS_DIR)
+from _samples import parse_samples, validate_trim_config
+
 MANIFEST_FILE = config.get("samples")
-SAMPLESDF = pd.read_csv(MANIFEST_FILE, sep="\t", dtype=str).fillna("")
-
-required_columns = ["sampleName", "groupName", "path_to_fastq"]
-missing_columns = [col for col in required_columns if col not in SAMPLESDF.columns]
-if missing_columns:
-    print("Headers in the samplesheet:", [f'"{header}"' for header in SAMPLESDF.columns])
-    raise ValueError(f"Missing required columns: {', '.join(missing_columns)}")
-
-dup_mask = SAMPLESDF["sampleName"].duplicated(keep=False)
-if dup_mask.any():
-    dup_names = sorted(SAMPLESDF.loc[dup_mask, "sampleName"].astype(str).tolist())
-    raise ValueError(f"Duplicate sampleNames found: {dup_names}")
+SAMPLESDF = parse_samples(pd.read_csv(MANIFEST_FILE, sep="\t", dtype=str))
+validate_trim_config(config["trim"], set(SAMPLESDF["layout"]))
+SAMPLESDF.index = SAMPLESDF["sampleName"]
 
 SAMPLES = list(SAMPLESDF["sampleName"])
-
-if (SAMPLESDF["groupName"].str.strip() == "").any():
-    raise ValueError("Some sampleNames have empty groupName!")
-
-
-def check_file(path):
-    return path != "" and os.path.isfile(path) and os.access(path, os.R_OK)
-
-
-SAMPLESDF["fastq_exists"] = SAMPLESDF["path_to_fastq"].apply(check_file)
-if not SAMPLESDF["fastq_exists"].all():
-    raise FileNotFoundError("Some path_to_fastq files are missing or not readable.")
-
 SAMPLENAME2GROUPNAME = dict(zip(SAMPLESDF["sampleName"], SAMPLESDF["groupName"]))
+SAMPLE2LAYOUT = dict(zip(SAMPLESDF["sampleName"], SAMPLESDF["layout"]))
+PE_MODE = config["trim"]["pe_mode"]
 
 if "workflow" in globals() and getattr(workflow, "dryrun", False):
     print("SAMPLES:", SAMPLES)
     print("SAMPLENAME2GROUPNAME:", SAMPLENAME2GROUPNAME)
+    print("SAMPLE2LAYOUT:", SAMPLE2LAYOUT)
     print("Initialization complete.")
 ###################################################################################

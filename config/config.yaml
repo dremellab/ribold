@@ -8,7 +8,7 @@ workdir: "WORKDIR"
 tempdir: "TEMP_DIR"
 
 # tab delimited samples file ... should have the following columns:
-# sampleName\tgroupName\tpath_to_fastq
+# sampleName\tgroupName\tpath_to_R1\tpath_to_R2 (leave path_to_R2 empty for single-end)
 samples: "WORKDIR/samples.tsv"
 
 # select reference host genome (e.g. hg38_basic or mm39_basic):
@@ -19,11 +19,16 @@ scriptsdir: "PIPELINE_HOME/workflow/scripts"
 resourcesdir: "PIPELINE_HOME/resources"
 fastas_gtfs_dir: "REFS_DIR"
 
-# adapter trimming / initial QC parameters
+# adapter trimming / read-length selection (fastp, two passes)
 trim:
-  adapter_sequence: "auto"
-  length_required: 15
+  adapter_sequence: "AGATCGGAAGAGCACACGTCT" # R1 3' adapter; set per kit
+  adapter_sequence_r2: "auto" # PE only; "auto" -> --detect_adapter_for_pe
+  trim_front: 0 # bases removed from 5' end (e.g. 4 for 4N kits)
+  trim_tail: 0 # bases removed from 3' end after adapter removal
+  min_len: 20 # length window kept after trimming (merged insert for PE)
+  max_len: 40
   qualified_quality_phred: 15
+  pe_mode: "merge" # PE handling: "merge" (default) or "r1"
 
 # TODO: parameters for the custom on-the-fly mRNA-based transcript
 # assembly/reference-prep step (exact inputs/algorithm not yet decided)
