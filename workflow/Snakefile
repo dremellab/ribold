@@ -51,8 +51,8 @@ onerror:
 
 
 include: "rules/init.smk"
+include: "rules/reference.smk"
 include: "rules/preprocess.smk"
-include: "rules/mrna_assembly.smk"
 include: "rules/align.smk"
 include: "rules/count_matrix.smk"
 
@@ -64,14 +64,8 @@ PIPELINE_TARGETS.extend(
 PIPELINE_TARGETS.extend(
     expand(join(RESULTSDIR, "{sample}", "fastqc", "{sample}.raw_fastqc.html"), sample=SAMPLES)
 )
-PIPELINE_TARGETS.append(join(REF_DIR, "ribold_mrna_reference.fa"))
-PIPELINE_TARGETS.extend(
-    expand(join(REF_DIR, "ribold_mrna_reference.fa.{ext}.bt2"), ext=["1", "2", "3", "4", "rev.1", "rev.2"])
-)
-PIPELINE_TARGETS.extend(
-    expand(join(RESULTSDIR, "{sample}", "align", "{sample}.aligned.sorted.bam"), sample=SAMPLES)
-)
-PIPELINE_TARGETS.append(join(RESULTSDIR, "counts", "ribold_count_matrix.tsv"))
+PIPELINE_TARGETS.append(join(STAR_INDEX_DIR, "SA"))
+PIPELINE_TARGETS.extend(CONTAM_IDX_FILES)
 
 
 rule all:

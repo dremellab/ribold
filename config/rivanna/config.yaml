@@ -49,34 +49,77 @@ default-resources:
 # --- Per-rule overrides ---
 
 set-threads:
-  fastqc_raw: 8
-  trim_adapters: 16
-  mrna_assembly_reference: 8
-  bowtie2_index: 8
-  bowtie2_align: 16
-  count_matrix: 4
+  create_star_index: 16
+  build_contaminant_fasta: 1
+  build_contaminant_index: 8
+  fastqc_raw: 4
+  trim_adapters: 8
+  remove_contaminants: 16
+  star_align: 16
+  index_bam: 4
+  count_matrix: 8
+  ribowaltz_qc: 2
+  multiqc: 2
 
+# threads are repeated under set-resources because _get_threads() reads them there
 set-resources:
+  # human genome STAR index needs ~32 GB
+  create_star_index:
+    threads: 16
+    mem_mb: 65536
+    runtime: 240
+
+  # pure-python extraction of a few thousand short regions; ~1 min on hg38
+  build_contaminant_fasta:
+    threads: 1
+    mem_mb: 8192
+    runtime: 60
+
+  # contaminant FASTA is a few MB
+  build_contaminant_index:
+    threads: 8
+    mem_mb: 16384
+    runtime: 120
+
   fastqc_raw:
-    mem_mb: 40960
+    threads: 4
+    mem_mb: 16384
     runtime: 240
 
   trim_adapters:
-    mem_mb: 40960
+    threads: 8
+    mem_mb: 16384
     runtime: 240
 
-  mrna_assembly_reference:
-    mem_mb: 81920
-    runtime: 480
-
-  bowtie2_index:
-    mem_mb: 40960
+  # bowtie2 on short reads against a small index; I/O bound
+  remove_contaminants:
+    threads: 16
+    mem_mb: 16384
     runtime: 240
 
-  bowtie2_align:
-    mem_mb: 81920
-    runtime: 480
+  # STAR loads the ~30 GB human index per job (same sizing as HAROLD)
+  star_align:
+    threads: 16
+    mem_mb: 65536
+    runtime: 240
+
+  index_bam:
+    threads: 4
+    mem_mb: 8192
+    runtime: 60
 
   count_matrix:
+    threads: 8
     mem_mb: 16384
     runtime: 120
+
+  # riboWaltz holds the per-read table for one sample in memory
+  ribowaltz_qc:
+    threads: 2
+    mem_mb: 32768
+    runtime: 120
+
+  multiqc:
+    threads: 2
+    mem_mb: 16384
+    runtime: 60

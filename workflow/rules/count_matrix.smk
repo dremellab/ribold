@@ -4,7 +4,7 @@
 
 rule count_matrix:
     input:
-        bams=expand(join(RESULTSDIR, "{sample}", "align", "{sample}.aligned.sorted.bam"), sample=SAMPLES),
+        bams=expand(join(RESULTSDIR, "{sample}", "star", "{sample}.Aligned.sortedByCoord.out.bam"), sample=SAMPLES),
     output:
         counts=join(RESULTSDIR, "counts", "ribold_count_matrix.tsv"),
     params:

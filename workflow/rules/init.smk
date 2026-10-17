@@ -114,6 +114,15 @@ if not os.path.exists(TMPDIR):
 for varname in ["WORKDIR", "SCRIPTS_DIR", "RESOURCES_DIR", "FASTAS_GTFS_DIR", "REF_DIR", "TEMPDIR"]:
     globals()[varname] = globals()[varname].rstrip(r"\/")
 
+# reference files (host FASTA/GTF from the shared fasta_gtf folder, built indices under REF_DIR)
+HOST_FA = join(FASTAS_GTFS_DIR, f"{HOST}.fa")
+HOST_GTF = join(FASTAS_GTFS_DIR, f"{HOST}.gtf")
+STAR_INDEX_DIR = join(REF_DIR, "star_index")
+FIXED_GTF = join(REF_DIR, "ref.fixed.gtf")
+CONTAM_FA = join(REF_DIR, "contaminants.fa")
+CONTAM_IDX = join(REF_DIR, "contaminants")
+CONTAM_IDX_FILES = expand(CONTAM_IDX + ".{ext}.bt2", ext=["1", "2", "3", "4", "rev.1", "rev.2"])
+
 # read in and validate the samplesheet (see workflow/scripts/_samples.py)
 sys.path.insert(0, SCRIPTS_DIR)
 from _samples import parse_samples, validate_trim_config

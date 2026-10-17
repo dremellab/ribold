@@ -30,31 +30,42 @@ trim:
   qualified_quality_phred: 15
   pe_mode: "merge" # PE handling: "merge" (default) or "r1"
 
-# TODO: parameters for the custom on-the-fly mRNA-based transcript
-# assembly/reference-prep step (exact inputs/algorithm not yet decided)
-mrna_assembly:
-  enabled: true
+# contaminant removal (bowtie2 against rRNA incl. the 45S rDNA unit, tRNA, snoRNA, snRNA)
+contaminants:
+  rdna_fasta: "REFS_DIR/hg38.fa" # FASTA holding the rDNA contig
+  rdna_contig: "chrR" # 45S rDNA unit (44.8 kb)
+  gtfs: # regions extracted from the host FASTA
+    - "REFS_DIR/hg38_basic.rRNA_only.gtf"
+    - "REFS_DIR/hg38_basic.chrM_tRNA.gtf"
+    - "REFS_DIR/hg38.tRNAs.hg38chroms.gtf"
+  host_gtf_biotypes: ["snoRNA", "snRNA"] # also pulled from the host GTF
+
+# STAR alignment (EndToEnd, tuned for ~30 nt footprints)
+star:
+  multimap_nmax: 1 # high-stringency default (nf-core uses 20)
+  mismatch_nmax: 2
   extra_args: ""
 
-# bowtie2 alignment parameters, tuned for short Ribo-seq reads
-# (high-stringency: unique, end-to-end, no multimappers)
-bowtie2_align:
-  preset: "--very-fast" # TODO: revisit once read-length distribution is known
-  k: 1
-  extra_args: "--no-unal"
-
-# read counting / annotation into a count matrix
+# CDS-level read counting (featureCounts)
 counting:
-  feature_type: "exon"
+  feature_type: "CDS"
   attribute_type: "gene_id"
+  strandedness: 1 # featureCounts -s; most ligation Ribo-seq kits are sense
   extra_args: ""
+
+# riboWaltz P-site QC read-length window
+ribowaltz:
+  length_min: 25
+  length_max: 35
 
 # containers
 containers:
   fastqc: "docker://seqinfomics/fastqc:0.12.1"
   multiqc: "docker://multiqc/multiqc:v1.25"
   fastp: "docker://staphb/fastp:0.24.1"
-  bowtie2: "docker://biocontainers/bowtie2:v2.5.1_cv1"
+  bowtie2: "docker://seqinfomics/bowtie2:2.5.0"
+  samtools: "docker://staphb/samtools:1.21"
   featurecounts: "docker://seqinfomics/featurecounts:2.0.6"
-  # TODO: pin a real image once the mRNA-assembly tool is chosen
-  mrna_assembly: "docker://seqinfomics/mrna-assembly:TODO"
+  star: "docker://nciccbr/ccbr_star_2.7.6a:latest"
+  star_ucsc_cufflinks: "docker://nciccbr/charlie_star_ucsc_cufflinks:v0.4.1"
+  ribowaltz: "docker://quay.io/biocontainers/ribowaltz:2.0--r44hdfd78af_1"
