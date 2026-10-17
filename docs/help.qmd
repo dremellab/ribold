@@ -1,0 +1,5 @@
+---
+title: "Help"
+---
+
+TODO: document troubleshooting/support for RIBOLD.

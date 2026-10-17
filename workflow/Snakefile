@@ -1,0 +1,79 @@
+from os.path import join
+import sys
+import os
+import pandas as pd
+import yaml
+from pathlib import Path
+from snakemake.utils import min_version
+
+# no truncations when printing pandas data frames
+pd.set_option("display.max_rows", None)
+pd.set_option("display.max_columns", None)
+pd.set_option("display.width", None)
+pd.set_option("display.max_colwidth", None)
+
+min_version("5.24")
+
+
+def log_event(level: str, event_type: str, message: str) -> None:
+    """Log to events.log and events.jsonl."""
+    import json
+    from datetime import datetime
+
+    logs_dir = Path("logs")
+    logs_dir.mkdir(parents=True, exist_ok=True)
+    timestamp = datetime.now().isoformat()
+
+    with open(logs_dir / "events.log", "a") as f:
+        f.write(f"[{timestamp}] {level}: {event_type} - {message}\n")
+
+    with open(logs_dir / "events.jsonl", "a") as f:
+        json.dump(
+            {
+                "timestamp": timestamp,
+                "level": level,
+                "event": event_type,
+                "message": message,
+            },
+            f,
+        )
+        f.write("\n")
+
+
+onsuccess:
+    print("Workflow completed successfully!")
+    log_event("INFO", "WORKFLOW_SUCCESS", "All jobs completed")
+
+
+onerror:
+    print("Workflow encountered errors!")
+    log_event("ERROR", "WORKFLOW_FAILED", "Workflow terminated with errors")
+
+
+include: "rules/init.smk"
+include: "rules/preprocess.smk"
+include: "rules/mrna_assembly.smk"
+include: "rules/align.smk"
+include: "rules/count_matrix.smk"
+
+PIPELINE_TARGETS = []
+
+PIPELINE_TARGETS.extend(
+    expand(join(RESULTSDIR, "{sample}", "trim", "{sample}.trimmed.fastq.gz"), sample=SAMPLES)
+)
+PIPELINE_TARGETS.extend(
+    expand(join(RESULTSDIR, "{sample}", "fastqc", "{sample}.raw_fastqc.html"), sample=SAMPLES)
+)
+PIPELINE_TARGETS.append(join(REF_DIR, "ribold_mrna_reference.fa"))
+PIPELINE_TARGETS.extend(
+    expand(join(REF_DIR, "ribold_mrna_reference.fa.{ext}.bt2"), ext=["1", "2", "3", "4", "rev.1", "rev.2"])
+)
+PIPELINE_TARGETS.extend(
+    expand(join(RESULTSDIR, "{sample}", "align", "{sample}.aligned.sorted.bam"), sample=SAMPLES)
+)
+PIPELINE_TARGETS.append(join(RESULTSDIR, "counts", "ribold_count_matrix.tsv"))
+
+
+rule all:
+    input:
+        PIPELINE_TARGETS,

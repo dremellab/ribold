@@ -1,0 +1,55 @@
+## RIBOLD config template (placeholders are replaced by the wrapper at init/reconfig)
+
+# The working dir... output will be in the results subfolder of the workdir
+workdir: "WORKDIR"
+
+# temporary directory for intermediate files that are not saved
+# (wrapper appends a random subfolder under this path)
+tempdir: "TEMP_DIR"
+
+# tab delimited samples file ... should have the following columns:
+# sampleName\tgroupName\tpath_to_fastq
+samples: "WORKDIR/samples.tsv"
+
+# select reference host genome (e.g. hg38_basic or mm39_basic):
+host: "HOST"
+
+## you most probably dont need to change these
+scriptsdir: "PIPELINE_HOME/workflow/scripts"
+resourcesdir: "PIPELINE_HOME/resources"
+fastas_gtfs_dir: "REFS_DIR"
+
+# adapter trimming / initial QC parameters
+trim:
+  adapter_sequence: "auto"
+  length_required: 15
+  qualified_quality_phred: 15
+
+# TODO: parameters for the custom on-the-fly mRNA-based transcript
+# assembly/reference-prep step (exact inputs/algorithm not yet decided)
+mrna_assembly:
+  enabled: true
+  extra_args: ""
+
+# bowtie2 alignment parameters, tuned for short Ribo-seq reads
+# (high-stringency: unique, end-to-end, no multimappers)
+bowtie2_align:
+  preset: "--very-fast" # TODO: revisit once read-length distribution is known
+  k: 1
+  extra_args: "--no-unal"
+
+# read counting / annotation into a count matrix
+counting:
+  feature_type: "exon"
+  attribute_type: "gene_id"
+  extra_args: ""
+
+# containers
+containers:
+  fastqc: "docker://seqinfomics/fastqc:0.12.1"
+  multiqc: "docker://multiqc/multiqc:v1.25"
+  fastp: "docker://staphb/fastp:0.24.1"
+  bowtie2: "docker://biocontainers/bowtie2:v2.5.1_cv1"
+  featurecounts: "docker://seqinfomics/featurecounts:2.0.6"
+  # TODO: pin a real image once the mRNA-assembly tool is chosen
+  mrna_assembly: "docker://seqinfomics/mrna-assembly:TODO"

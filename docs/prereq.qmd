@@ -1,0 +1,5 @@
+---
+title: "Prerequisites"
+---
+
+TODO: document prerequisites for running RIBOLD on Rivanna (dremel_lab `pipelines` mamba env, Apptainer).

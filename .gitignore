@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+
+# Snakemake
+.snakemake/
+pipeline.running
+pipeline.completed
+pipeline.failed
+pipeline.canceled
+pipeline.status.json
+
+# Results / work directories
+work/
+results/
+scratch/
+logs/
+*.log
+
+# Singularity/Apptainer
+*.sif
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Quarto docs build
+docs/_site/
+docs/.quarto/

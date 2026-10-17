@@ -1,0 +1,82 @@
+# Snakemake v8+ profile for Rivanna (SLURM)
+# "rivanna" profile
+
+executor: slurm
+jobs: 200
+
+# singularity related settings
+# --deployment-method apptainer
+use-apptainer: true
+apptainer-prefix: /project/dremel_lab/workflows/singularity_images
+apptainer-args: --bind /project/dremel_lab:/project/dremel_lab --bind /standard/dremel_lab:/standard/dremel_lab --bind /sfs/gpfs/tardis/project/dremel_lab:/sfs/gpfs/tardis/project/dremel_lab --bind /sfs/ceph/standard/dremel_lab:/sfs/ceph/standard/dremel_lab --bind /sfs/weka/scratch:/sfs/weka/scratch --bind /scratch:/scratch
+
+# debugging and verbosity
+verbose: true
+printshellcmds: true
+
+# rerun settings
+rerun-triggers: [mtime, input, params, code, software-env]
+rerun-incomplete: true
+ignore-incomplete: false
+
+# no parameters
+notemp: false
+nolock: false
+no-hooks: false
+
+# latency and speed related
+latency-wait: 300
+max-inventory-time: 60
+
+# Logging settings
+slurm-logdir: logs
+slurm-keep-successful-logs: true
+keep-going: true
+restart-times: 3
+
+jobname: "{rule}.{wildcards}.{jobid}"
+jobscript: config/rivanna/jobscript.sh
+
+# --- Global defaults (from "__default__") ---
+default-resources:
+  threads: 2
+  mem_mb: 40960
+  runtime: 240
+  slurm_account: dremel_lab
+  slurm_partition: standard-rivanna
+  slurm_ntasks: 1
+
+# --- Per-rule overrides ---
+
+set-threads:
+  fastqc_raw: 8
+  trim_adapters: 16
+  mrna_assembly_reference: 8
+  bowtie2_index: 8
+  bowtie2_align: 16
+  count_matrix: 4
+
+set-resources:
+  fastqc_raw:
+    mem_mb: 40960
+    runtime: 240
+
+  trim_adapters:
+    mem_mb: 40960
+    runtime: 240
+
+  mrna_assembly_reference:
+    mem_mb: 81920
+    runtime: 480
+
+  bowtie2_index:
+    mem_mb: 40960
+    runtime: 240
+
+  bowtie2_align:
+    mem_mb: 81920
+    runtime: 480
+
+  count_matrix:
+    mem_mb: 16384
+    runtime: 120

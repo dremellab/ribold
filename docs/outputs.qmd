@@ -1,0 +1,5 @@
+---
+title: "Outputs"
+---
+
+TODO: document the results/ layout (trimmed reads, mRNA reference, alignments, count matrix).
