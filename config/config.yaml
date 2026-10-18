@@ -29,6 +29,8 @@ trim:
   max_len: 40
   qualified_quality_phred: 15
   pe_mode: "merge" # PE handling: "merge" (default) or "r1"
+  overlap_len_require: 10 # PE merge: min R1/R2 overlap (fastp default 30 drops short inserts)
+  min_reads: 10000 # fail a sample with fewer reads than this after trimming
 
 # contaminant removal (bowtie2 against rRNA incl. the 45S rDNA unit, tRNA, snoRNA, snRNA)
 contaminants:

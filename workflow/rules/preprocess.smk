@@ -62,7 +62,9 @@ rule trim_adapters:
     params:
         mode=_trim_mode,
         cmds=lambda wildcards, input, output, threads: _trim_cmds(wildcards, input, output, threads),
-        guard=lambda wildcards, output: min_reads_guard(output.trimmed, wildcards.sample, output.json),
+        guard=lambda wildcards, output: min_reads_guard(
+            output.trimmed, wildcards.sample, output.json, int(config["trim"]["min_reads"])
+        ),
         pass1=lambda wildcards, output: pass1_path(output.trimmed),
     threads: _get_threads("trim_adapters", profile_config)
     resources:

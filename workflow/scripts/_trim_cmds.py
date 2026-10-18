@@ -18,6 +18,7 @@ TRIM_MODES = ("se", "pe_merge", "pe_r1")
 
 # fastp's default --overlap_len_require is 30, which is longer than most
 # Ribo-seq footprints, so short inserts would never merge.
+# Override with trim.overlap_len_require in config.yaml.
 OVERLAP_LEN_REQUIRE = 10
 
 
@@ -61,7 +62,10 @@ def fastp_commands(
     cmd1 += ["-j", json, "-h", html]
     if mode == "pe_merge":
         cmd1 += ["-i", r1, "-I", r2, "--merge", "--merged_out", pass1]
-        cmd1 += ["--overlap_len_require", str(OVERLAP_LEN_REQUIRE)]
+        cmd1 += [
+            "--overlap_len_require",
+            str(trim.get("overlap_len_require", OVERLAP_LEN_REQUIRE)),
+        ]
         # the insert's 3' end sits at the 5' end of R2
         cmd1 += ["--trim_front1", str(trim_front), "--trim_front2", str(trim_tail)]
         if adapter.lower() != "auto":

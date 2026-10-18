@@ -178,3 +178,16 @@ def test_min_reads_guard_passes(tmp_path):
         ["bash", "-c", "set -eo pipefail\n" + snippet], capture_output=True, text=True
     )
     assert res.returncode == 0
+
+
+def test_overlap_len_require_from_config():
+    pe = fastp_commands(
+        "pe_merge",
+        "a.fq.gz",
+        "b.fq.gz",
+        "o/t.fq.gz",
+        "j",
+        "h",
+        {**TRIM, "overlap_len_require": 15},
+    )
+    assert "--overlap_len_require 15" in pe[0]
