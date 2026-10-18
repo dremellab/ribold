@@ -466,7 +466,7 @@ def usage() -> str:
             * dry       : same as dryrun
 
         Optional Arguments:
-        --host|-g       : host genome (e.g. hg38_basic or mm39_basic)                 (--runmode=init only)
+        --host|-g       : host genome (default hg38; e.g. hg38 or mm39_basic)         (--runmode=init only)
         --manifest|-s   : absolute path to samples.tsv (copied to WORKDIR)            (--runmode=init only)
         # TODO: additional Ribo-seq-specific input flags (e.g. for the on-the-fly
         # mRNA assembly/reference-prep step) are not yet decided -- add here once settled.
@@ -1212,7 +1212,7 @@ def main() -> None:
             "Please edit config/ and config.yaml for compatibility with your environment."
         )
 
-    host = args.host or "hg38_basic"
+    host = args.host or "hg38"
 
     runmode = args.runmode
 

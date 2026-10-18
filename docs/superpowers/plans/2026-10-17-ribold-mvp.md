@@ -59,8 +59,8 @@ before starting any task.
 - Code, docs and comments may name no institution or cluster other than
   Rivanna, UVA and the Dremel Lab.
 - Reference files live in `/project/dremel_lab/workflows/reference_data/fasta_gtf`
-  (`REFS_DIR`). Host `hg38_basic` resolves to `REFS_DIR/hg38_basic.fa` and
-  `REFS_DIR/hg38_basic.gtf`.
+  (`REFS_DIR`). Host `hg38` resolves to `REFS_DIR/hg38.fa` and
+  `REFS_DIR/hg38.gtf`.
 
 ## Review Focus
 
@@ -174,7 +174,7 @@ Expected: 12 passed.
      `s2_R1.fastq.gz`)
   3. writes a `samples.tsv`. `se` is s1 and s2 as SE. `pe` is s1 as PE.
      `mixed` is s1 as PE and s2 as SE.
-  4. runs `./ribold -w <dir> -m init -g hg38_basic -s <dir>/samples.tsv`,
+  4. runs `./ribold -w <dir> -m init -g hg38 -s <dir>/samples.tsv`,
      then `./ribold -w <dir> -m dryrun`
 
   It exits non-zero if any dryrun fails, and prints `DRYRUN OK: <layout>`
@@ -675,7 +675,7 @@ Subsample each to 2M reads (pairs) with
 - [ ] **Step 1: Init and run.** Set up a workdir with a mixed sheet (SE
   sample + PE sample) and the correct adapter(s) in `config.yaml`. Then:
 
-Run: `./ribold -w /scratch/$USER/ribold_e2e -m init -g hg38_basic -s <sheet>`, edit the config, then `./ribold -w /scratch/$USER/ribold_e2e -m run`
+Run: `./ribold -w /scratch/$USER/ribold_e2e -m init -g hg38 -s <sheet>`, edit the config, then `./ribold -w /scratch/$USER/ribold_e2e -m run`
 Expected: `pipeline.completed` exists in the workdir.
 
 - [ ] **Step 2: Check the success criteria.**

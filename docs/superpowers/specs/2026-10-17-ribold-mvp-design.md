@@ -22,7 +22,9 @@ HAROLD/chroma2 Snakemake style, and the existing `ribold` wrapper is reused.
 
 In scope:
 
-- Host `hg38_basic` only, validated end to end. Code is kept host-generic.
+- Host `hg38` only (GENCODE v38 GTF, the same file as `hg38_basic.gtf`, plus
+  the chrR 45S rDNA contig in the FASTA), validated end to end. Code is kept
+  host-generic.
   `mm39_basic` comes later, once its contaminant GTFs are confirmed.
 - Ribo-seq libraries only.
 - Single-end and paired-end input, mixed within one run.

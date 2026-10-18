@@ -11,7 +11,7 @@ tempdir: "TEMP_DIR"
 # sampleName\tgroupName\tpath_to_R1\tpath_to_R2 (leave path_to_R2 empty for single-end)
 samples: "WORKDIR/samples.tsv"
 
-# select reference host genome (e.g. hg38_basic or mm39_basic):
+# select reference host genome (e.g. hg38, which includes the chrR rDNA contig):
 host: "HOST"
 
 ## you most probably dont need to change these
@@ -34,7 +34,7 @@ trim:
 
 # contaminant removal (bowtie2 against rRNA incl. the 45S rDNA unit, tRNA, snoRNA, snRNA)
 contaminants:
-  rdna_fasta: "REFS_DIR/hg38.fa" # FASTA holding the rDNA contig
+  rdna_fasta: "REFS_DIR/hg38.fa" # FASTA holding the rDNA contig (the hg38 host FASTA itself)
   rdna_contig: "chrR" # 45S rDNA unit (44.8 kb)
   gtfs: # regions extracted from the host FASTA
     - "REFS_DIR/hg38_basic.rRNA_only.gtf"

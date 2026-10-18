@@ -40,7 +40,7 @@ for layout in "${layouts[@]}"; do
       ;;
   esac
   log="$fq/dryrun.log"
-  if "$PIPELINE_HOME/ribold" -w "$wd" -m init -g hg38_basic -s "$sheet" > "$fq/init.log" 2>&1 &&
+  if "$PIPELINE_HOME/ribold" -w "$wd" -m init -g hg38 -s "$sheet" > "$fq/init.log" 2>&1 &&
     "$PIPELINE_HOME/ribold" -w "$wd" -m dryrun > "$log" 2>&1; then
     echo "DRYRUN OK: $layout ($log)"
   else
