@@ -43,17 +43,22 @@ contaminants:
   host_gtf_biotypes: ["snoRNA", "snRNA"] # also pulled from the host GTF
 
 # STAR alignment (EndToEnd, tuned for ~30 nt footprints)
+# --quantMode TranscriptomeSAM GeneCounts and sorted BAM output are always on;
+# later steps need them
 star:
-  multimap_nmax: 1 # high-stringency default (nf-core uses 20)
-  mismatch_nmax: 2
-  extra_args: ""
+  multimap_nmax: 1 # --outFilterMultimapNmax; high-stringency default (nf-core uses 20)
+  mismatch_nmax: 2 # --outFilterMismatchNmax
+  align_ends_type: "EndToEnd" # --alignEndsType; keep EndToEnd so read 5' ends stay exact for P-site offsets
+  sjdb_overhang_min: 1 # --alignSJDBoverhangMin; lets short reads span annotated junctions
+  sam_attributes: "NH HI AS nM NM MD" # --outSAMattributes
+  extra_args: "" # any other STAR flags, passed as-is
 
-# CDS-level read counting (featureCounts)
+# CDS-level read counting (featureCounts; reads are single-end after trimming)
 counting:
-  feature_type: "CDS"
-  attribute_type: "gene_id"
-  strandedness: 1 # featureCounts -s; most ligation Ribo-seq kits are sense
-  extra_args: ""
+  feature_type: "CDS" # -t; "exon" also counts UTR reads
+  attribute_type: "gene_id" # -g; e.g. "gene_name" for symbols
+  strandedness: 1 # -s; 0 unstranded, 1 sense (most ligation Ribo-seq kits), 2 antisense
+  extra_args: "" # any other featureCounts flags, e.g. "-Q 10 -M --fraction"
 
 # riboWaltz P-site QC read-length window
 ribowaltz:

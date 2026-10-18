@@ -58,11 +58,11 @@ include: "rules/count_matrix.smk"
 
 PIPELINE_TARGETS = []
 
+PIPELINE_TARGETS.append(join(RESULTSDIR, "counts", "ribold_cds_counts.tsv"))
 PIPELINE_TARGETS.extend(
-    expand(join(RESULTSDIR, "{sample}", "contaminants", "{sample}.clean.fastq.gz"), sample=SAMPLES)
+    expand(join(RESULTSDIR, "{sample}", "star", "{sample}.Aligned.sortedByCoord.out.bam.bai"), sample=SAMPLES)
 )
 PIPELINE_TARGETS.extend(expand(join(RESULTSDIR, "{sample}", "fastqc", "done.txt"), sample=SAMPLES))
-PIPELINE_TARGETS.append(join(STAR_INDEX_DIR, "SA"))
 
 
 rule all:
