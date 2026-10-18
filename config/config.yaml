@@ -60,10 +60,16 @@ counting:
   strandedness: 1 # -s; 0 unstranded, 1 sense (most ligation Ribo-seq kits), 2 antisense
   extra_args: "" # any other featureCounts flags, e.g. "-Q 10 -M --fraction"
 
-# riboWaltz P-site QC read-length window
+# riboWaltz P-site QC (transcriptome BAM)
 ribowaltz:
-  length_min: 25
+  length_min: 25 # read-length window used for P-site QC
   length_max: 35
+  min_cds_reads: 1000 # below this, write placeholder plots and status "low_counts"
+  flanking: 6 # psite(): nt around the start codon a read must cover
+  extremity: "auto" # psite(): "auto", "5end" or "3end" for offset correction
+  metaprofile_utr5l: 25 # metaprofile window (nt): 5' UTR, CDS, 3' UTR
+  metaprofile_cdsl: 40
+  metaprofile_utr3l: 25
 
 # containers
 containers:
@@ -75,4 +81,4 @@ containers:
   featurecounts: "docker://seqinfomics/featurecounts:2.0.6"
   star: "docker://nciccbr/ccbr_star_2.7.6a:latest"
   star_ucsc_cufflinks: "docker://nciccbr/charlie_star_ucsc_cufflinks:v0.4.1"
-  ribowaltz: "docker://quay.io/biocontainers/ribowaltz:2.0--r44hdfd78af_1"
+  ribowaltz: "docker://quay.io/biocontainers/ribowaltz:2.0--r43hdfd78af_0" # r44 build lacks txdbmaker, so create_annotation() fails

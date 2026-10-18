@@ -58,6 +58,7 @@ set-threads:
   star_align: 16
   index_bam: 4
   count_matrix: 8
+  ribowaltz_annotation: 1
   ribowaltz_qc: 2
   multiqc: 2
 
@@ -111,6 +112,12 @@ set-resources:
   count_matrix:
     threads: 8
     mem_mb: 16384
+    runtime: 120
+
+  # makeTxDbFromGFF on the full GENCODE GTF; runs once per workdir
+  ribowaltz_annotation:
+    threads: 1
+    mem_mb: 32768
     runtime: 120
 
   # riboWaltz holds the per-read table for one sample in memory
