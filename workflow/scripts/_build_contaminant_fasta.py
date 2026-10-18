@@ -51,7 +51,13 @@ def gtf_regions(gtf_path: str, biotypes: set[str] | None = None) -> list[Region]
                 continue
             chrom, start, end, strand = f[0], int(f[3]) - 1, int(f[4]), f[6]
             label = attrs.get("gene_name") or attrs.get("gene_id", "NA")
-            region = Region(chrom, start, end, strand, f"{label}|{chrom}:{start + 1}-{end}({strand})")
+            region = Region(
+                chrom,
+                start,
+                end,
+                strand,
+                f"{label}|{chrom}:{start + 1}-{end}({strand})",
+            )
             tx_id = attrs.get("transcript_id", attrs.get("gene_id", ""))
             (exons if f[2] == "exon" else transcripts).append((tx_id, region))
     with_exons = {tx for tx, _ in exons}
@@ -140,9 +146,15 @@ def _write_record(out, name: str, seq: str, width: int = 60) -> None:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--host-fasta", required=True)
-    p.add_argument("--gtf", action="append", default=[], help="contaminant GTF (repeatable)")
+    p.add_argument(
+        "--gtf", action="append", default=[], help="contaminant GTF (repeatable)"
+    )
     p.add_argument("--host-gtf", default=None)
-    p.add_argument("--biotypes", default="", help="comma-separated gene_type values from --host-gtf")
+    p.add_argument(
+        "--biotypes",
+        default="",
+        help="comma-separated gene_type values from --host-gtf",
+    )
     p.add_argument("--rdna-fasta", required=True)
     p.add_argument("--rdna-contig", required=True)
     p.add_argument("--out", required=True)
@@ -160,14 +172,27 @@ def main(argv: list[str] | None = None) -> int:
     check_contigs(regions, set(fai))
     rdna_fai = read_fai(args.rdna_fasta)
     if args.rdna_contig not in rdna_fai:
-        raise ValueError(f"rDNA contig {args.rdna_contig} not found in {args.rdna_fasta}")
+        raise ValueError(
+            f"rDNA contig {args.rdna_contig} not found in {args.rdna_fasta}"
+        )
 
     with open(args.out, "w") as out:
         for r in regions:
-            _write_record(out, r.name, fetch(args.host_fasta, fai, r.chrom, r.start, r.end, r.strand))
+            _write_record(
+                out,
+                r.name,
+                fetch(args.host_fasta, fai, r.chrom, r.start, r.end, r.strand),
+            )
         rlen = rdna_fai[args.rdna_contig][0]
-        _write_record(out, args.rdna_contig, fetch(args.rdna_fasta, rdna_fai, args.rdna_contig, 0, rlen, "+"))
-    print(f"wrote {len(regions)} regions + {args.rdna_contig} to {args.out}", file=sys.stderr)
+        _write_record(
+            out,
+            args.rdna_contig,
+            fetch(args.rdna_fasta, rdna_fai, args.rdna_contig, 0, rlen, "+"),
+        )
+    print(
+        f"wrote {len(regions)} regions + {args.rdna_contig} to {args.out}",
+        file=sys.stderr,
+    )
     return 0
 
 

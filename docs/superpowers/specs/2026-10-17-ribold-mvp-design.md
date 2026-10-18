@@ -140,6 +140,7 @@ is reduced to single-end reads at trimming. Every rule after
   insert for PE). fastp's length filter runs on the reads before merging,
   and its `--trim_tail` runs before adapter removal. Trimming therefore
   always takes two fastp passes, in the same rule and container:
+
   - pass 1 removes adapters, applies `trim_front` and quality trimming, and
     merges PE reads
   - pass 2 applies `trim_tail` (SE and `r1` mode) and the length window
@@ -181,6 +182,7 @@ Reference preparation runs once per workdir, under `WORKDIR/ref/`:
   `_fix_gtf.py`, copied into `workflow/scripts/`. Splice junctions come in at
   mapping time through `--sjdbGTFfile`, as in HAROLD.
 - `build_contaminant_index`:
+
   1. Run `workflow/scripts/_build_contaminant_fasta.py`.
   2. That script writes a BED of exon (or transcript, when no exons exist)
      regions from `contaminants.gtfs`, plus host-GTF genes whose `gene_type`

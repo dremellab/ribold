@@ -95,6 +95,7 @@ before starting any task.
 ### Task 1: Sample sheet parsing and trim-config validation
 
 **Files:**
+
 - Create: `workflow/scripts/_samples.py`
 - Create: `tests/test_samples.py`
 - Create: `tests/dryrun.sh`
@@ -103,6 +104,7 @@ before starting any task.
 - Modify: `ribold` (`write_samples_template`)
 
 **Interfaces:**
+
 - Produces, in `_samples.py`:
   - `SAMPLE_NAME_RE = r"^[A-Za-z0-9_.-]+$"`
   - `parse_samples(df: pd.DataFrame, check_exists: bool = True) -> pd.DataFrame`.
@@ -114,6 +116,7 @@ before starting any task.
     `ValueError` when `pe_mode` is not in `{"merge", "r1"}`, or when `"SE"`
     is in `layouts` and `adapter_sequence == "auto"`.
 - Produces, in `init.smk`:
+
   - globals `SAMPLESDF`, `SAMPLES`, `SAMPLENAME2GROUPNAME`,
     `SAMPLE2LAYOUT: dict[str, str]`
   - input functions `get_r1(wildcards) -> str`,
@@ -122,9 +125,9 @@ before starting any task.
   - `PE_MODE = config["trim"]["pe_mode"]`
 
 - [ ] **Step 1: Write the failing tests** in `tests/test_samples.py`.
-  Build DataFrames inline. Create real files with `tmp_path` for the
-  existence checks, and use `check_exists=False` elsewhere. Import the
-  module via `sys.path.insert(0, "workflow/scripts")`.
+      Build DataFrames inline. Create real files with `tmp_path` for the
+      existence checks, and use `check_exists=False` elsewhere. Import the
+      module via `sys.path.insert(0, "workflow/scripts")`.
 
 ```python
 def test_se_only_sheet_without_r2_column(): ...      # layout == ["SE","SE"], path_to_R2 == ["",""]
@@ -147,8 +150,8 @@ Run: `python -m pytest tests/test_samples.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named '_samples'`.
 
 - [ ] **Step 3: Implement `_samples.py`** with the two functions above. The
-  required columns are `sampleName`, `groupName` and `path_to_R1`. Read
-  values as `str`, call `.fillna("")` and strip whitespace before checking.
+      required columns are `sampleName`, `groupName` and `path_to_R1`. Read
+      values as `str`, call `.fillna("")` and strip whitespace before checking.
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
@@ -156,6 +159,7 @@ Run: `python -m pytest tests/test_samples.py -v`
 Expected: 12 passed.
 
 - [ ] **Step 5: Wire `init.smk`.**
+
   1. Insert `SCRIPTS_DIR` into `sys.path`, then call `parse_samples` and
      `validate_trim_config(config["trim"], set(SAMPLESDF.layout))`.
   2. Add `SAMPLE2LAYOUT`, `PE_MODE`, `get_r1`, `get_r2` and
@@ -167,8 +171,9 @@ Expected: 12 passed.
      `get_r1` for now; Task 4 rewrites them.
 
 - [ ] **Step 6: Write `tests/dryrun.sh`.** It is a bash script, called as
-  `tests/dryrun.sh [se|pe|mixed|all]`, defaulting to `all`. For each layout
-  it:
+      `tests/dryrun.sh [se|pe|mixed|all]`, defaulting to `all`. For each layout
+      it:
+
   1. makes `/scratch/$USER/ribold_dryrun/<layout>/`
   2. creates empty gzipped dummy FASTQs (`s1_R1.fastq.gz`, `s1_R2.fastq.gz`,
      `s2_R1.fastq.gz`)
@@ -198,10 +203,12 @@ git commit -m "feat(init): support SE and PE sample sheets with layout detection
 ### Task 2: Contaminant FASTA builder
 
 **Files:**
+
 - Create: `workflow/scripts/_build_contaminant_fasta.py`
 - Create: `tests/test_build_contaminant_fasta.py`
 
 **Interfaces:**
+
 - Produces, in `_build_contaminant_fasta.py` (pure Python, no samtools
   dependency):
   - `Region = NamedTuple("Region", chrom=str, start=int, end=int, strand=str, name=str)`,
@@ -228,7 +235,7 @@ git commit -m "feat(init): support SE and PE sample sheets with layout detection
   with 60-column lines.
 
 - [ ] **Step 1: Write the failing tests.** The fixture is a two-contig
-  FASTA written in `tmp_path`:
+      FASTA written in `tmp_path`:
   - `chr1`: `"AAAACCCCGGGGTTTT" * 4`
   - `chrR`: `"ACGT" * 10`
   - plus a small GTF string
@@ -251,7 +258,7 @@ Run: `python -m pytest tests/test_build_contaminant_fasta.py -v`
 Expected: FAIL with `ModuleNotFoundError`.
 
 - [ ] **Step 3: Implement the module** with the signatures above. Parse the
-  attributes with a regex `(\S+) "([^"]*)"`.
+      attributes with a regex `(\S+) "([^"]*)"`.
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
@@ -259,9 +266,10 @@ Run: `python -m pytest tests/test_build_contaminant_fasta.py -v`
 Expected: 9 passed.
 
 - [ ] **Step 5: Smoke-test on the real references.** This prints counts and
-  does not keep the output.
+      does not keep the output.
 
 Run:
+
 ```bash
 R=/project/dremel_lab/workflows/reference_data/fasta_gtf
 python -I workflow/scripts/_build_contaminant_fasta.py --host-fasta $R/hg38_basic.fa \
@@ -269,6 +277,7 @@ python -I workflow/scripts/_build_contaminant_fasta.py --host-fasta $R/hg38_basi
   --host-gtf $R/hg38_basic.gtf --biotypes snoRNA,snRNA --rdna-fasta $R/hg38.fa --rdna-contig chrR \
   --out /scratch/$USER/contam_smoke.fa && grep -c '>' /scratch/$USER/contam_smoke.fa && grep -A1 '>chrR' /scratch/$USER/contam_smoke.fa | head -2
 ```
+
 Expected: a header count in the thousands, and a `>chrR` line followed by
 sequence. Delete the smoke file afterwards.
 
@@ -284,6 +293,7 @@ git commit -m "feat(reference): add contaminant FASTA builder for rRNA, tRNA and
 ### Task 3: Reference rules and scaffold cleanup
 
 **Files:**
+
 - Create: `workflow/rules/reference.smk`
 - Create: `workflow/scripts/_fix_gtf.py` (copied verbatim from `/project/dremel_lab/workflows/pipelines/HAROLD/latest/workflow/scripts/_fix_gtf.py`)
 - Delete: `workflow/rules/mrna_assembly.smk`
@@ -295,6 +305,7 @@ git commit -m "feat(reference): add contaminant FASTA builder for rRNA, tRNA and
 - Modify: `config/rivanna/config.yaml` (replace the mrna_assembly and bowtie2 entries)
 
 **Interfaces:**
+
 - Produces, in `init.smk`:
   - `HOST_FA = join(FASTAS_GTFS_DIR, f"{HOST}.fa")`
   - `HOST_GTF = join(FASTAS_GTFS_DIR, f"{HOST}.gtf")`
@@ -304,12 +315,14 @@ git commit -m "feat(reference): add contaminant FASTA builder for rRNA, tRNA and
   - `CONTAM_IDX = join(REF_DIR, "contaminants")` (bowtie2 prefix)
   - `CONTAM_IDX_FILES = expand(CONTAM_IDX + ".{ext}.bt2", ext=["1","2","3","4","rev.1","rev.2"])`
 - Produces, in `reference.smk`:
+
   - rule `create_star_index`, which outputs `join(STAR_INDEX_DIR, "SA")`
     and `FIXED_GTF`
   - rule `build_contaminant_index`, which outputs `CONTAM_FA` and
     `CONTAM_IDX_FILES`
 
 - [ ] **Step 1: Write `create_star_index`.**
+
   - Container: `star_ucsc_cufflinks`.
   - Shell: `python -E {SCRIPTS_DIR}/_fix_gtf.py --ingtf HOST_GTF --outgtf FIXED_GTF`,
     then `STAR --runMode genomeGenerate --genomeDir <dir> --genomeFastaFiles HOST_FA --runThreadN {threads}`.
@@ -318,6 +331,7 @@ git commit -m "feat(reference): add contaminant FASTA builder for rRNA, tRNA and
   - Wrap the input in `ancient()`.
 
 - [ ] **Step 2: Write `build_contaminant_index`.**
+
   - Container: `bowtie2`. It needs `python3` for the builder script, so
     check first with
     `apptainer exec <sif> python3 --version`. If python3 is missing,
@@ -328,6 +342,7 @@ git commit -m "feat(reference): add contaminant FASTA builder for rRNA, tRNA and
     `bowtie2-build --threads {threads} CONTAM_FA CONTAM_IDX`.
 
 - [ ] **Step 3: Update the config, containers and profile.**
+
   - Add `contaminants:` and `star:` exactly as the spec gives them.
   - Add containers `star`, `star_ucsc_cufflinks` and `ribowaltz`; remove
     `mrna_assembly`.
@@ -337,6 +352,7 @@ git commit -m "feat(reference): add contaminant FASTA builder for rRNA, tRNA and
     - `build_contaminant_index`: threads 8, mem_mb 16384, runtime 120
 
 - [ ] **Step 4: Update the Snakefile.**
+
   - Drop the `mrna_assembly.smk` include and add
     `include: "rules/reference.smk"` before `preprocess.smk`.
   - Set `PIPELINE_TARGETS` to the trimmed FASTQs, the FastQC HTML,
@@ -361,12 +377,14 @@ git commit -m "feat(reference): add STAR and contaminant index rules, drop mRNA 
 ### Task 4: Preprocessing (FastQC, two-pass fastp trimming, contaminant removal)
 
 **Files:**
+
 - Modify: `workflow/rules/preprocess.smk` (rewrite all three rules)
 - Create: `workflow/scripts/_trim_cmds.py`
 - Create: `tests/test_trim_fastp.py`
 - Modify: `config/rivanna/config.yaml`, `workflow/Snakefile`
 
 **Interfaces:**
+
 - Consumes: `get_raw_fastqs`, `get_r1`, `get_r2`, `SAMPLE2LAYOUT`,
   `PE_MODE` (Task 1), and `CONTAM_IDX_FILES`, `CONTAM_IDX` (Task 3).
 - Produces:
@@ -404,7 +422,7 @@ Both passes happen in the one rule, in the `fastp` container.
   concatenation inside the shell.
 
 - [ ] **Step 1: Write the failing integration tests** in
-  `tests/test_trim_fastp.py`.
+      `tests/test_trim_fastp.py`.
   - Mark them `@pytest.mark.skipif(shutil.which("apptainer") is None, ...)`.
   - Pull the fastp container to `/scratch/$USER/sif/fastp.sif` once, using
     a module-scoped fixture with `apptainer pull`.
@@ -431,10 +449,10 @@ Run: `python -m pytest tests/test_trim_fastp.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named '_trim_cmds'`.
 
 - [ ] **Step 3: Implement `_trim_cmds.py`.**
-  `fastp_commands(mode: str, r1: str, r2: str, out: str, json: str, html: str, trim: dict, threads: int = 1) -> list[str]`
-  returns `[pass1_cmd, pass2_cmd]`, each built with `shlex.join`.
-  `min_reads_guard(fastq: str, sample: str, json: str, min_reads: int = 10000) -> str`
-  returns the guard shell snippet.
+      `fastp_commands(mode: str, r1: str, r2: str, out: str, json: str, html: str, trim: dict, threads: int = 1) -> list[str]`
+      returns `[pass1_cmd, pass2_cmd]`, each built with `shlex.join`.
+      `min_reads_guard(fastq: str, sample: str, json: str, min_reads: int = 10000) -> str`
+      returns the guard shell snippet.
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
@@ -443,6 +461,7 @@ Expected: 6 passed. If the orientation test fails, stop and report it. The
 spec's PE strand assumption depends on it.
 
 - [ ] **Step 5: Write the three rules.**
+
   - `fastqc_raw`: `fastqc -t {threads} -o <dir> {input}`, then `touch` the
     sentinel.
   - `trim_adapters`: `{params.cmds[0]}`, then `{params.cmds[1]}`, then
@@ -476,14 +495,17 @@ git commit -m "feat(trim): add SE/PE fastp trimming and bowtie2 contaminant remo
 ### Task 5: STAR alignment and CDS count matrix
 
 **Files:**
+
 - Modify: `workflow/rules/align.smk` (add `star_align`)
 - Modify: `workflow/rules/count_matrix.smk` (rewrite `count_matrix`)
 - Modify: `config/config.yaml` (`counting:` block per the spec, `feature_type: "CDS"`), `config/rivanna/config.yaml`, `workflow/Snakefile`
 
 **Interfaces:**
+
 - Consumes: `remove_contaminants` `clean` output (Task 4), and
   `STAR_INDEX_DIR`, `FIXED_GTF` (Task 3).
 - Produces:
+
   - `star_align` outputs:
     - `bam=join(RESULTSDIR, "{sample}", "star", "{sample}.Aligned.sortedByCoord.out.bam")`
     - `bai=<bam>.bai`
@@ -498,8 +520,8 @@ git commit -m "feat(trim): add SE/PE fastp trimming and bowtie2 contaminant remo
       header, for MultiQC
 
 - [ ] **Step 1: Write `star_align`.** Container: `star`. Use these STAR
-  flags exactly; they are nf-core's ribo-seq settings plus the spec's
-  stringency:
+      flags exactly; they are nf-core's ribo-seq settings plus the spec's
+      stringency:
 
 ```
 --genomeDir {STAR_INDEX_DIR} --readFilesIn {input.fq} --readFilesCommand zcat
@@ -510,13 +532,14 @@ git commit -m "feat(trim): add SE/PE fastp trimming and bowtie2 contaminant remo
 --quantMode TranscriptomeSAM GeneCounts {config[star][extra_args]}
 ```
 
-  Follow it with `samtools index {output.bam}`. The `star` image includes
-  samtools; if it does not, index in the same rule under
-  `star_ucsc_cufflinks` as a separate rule, `index_bam`. Temp-dir handling
-  is in the Global Constraints. Profile: threads 16, mem_mb 65536,
-  runtime 240.
+Follow it with `samtools index {output.bam}`. The `star` image includes
+samtools; if it does not, index in the same rule under
+`star_ucsc_cufflinks` as a separate rule, `index_bam`. Temp-dir handling
+is in the Global Constraints. Profile: threads 16, mem_mb 65536,
+runtime 240.
 
 - [ ] **Step 2: Write `count_matrix`.**
+
   - Container: `featurecounts`.
   - Command:
     `featureCounts -T {threads} -t {feature_type} -g {attribute_type} -s {strandedness} {extra_args} -a {FIXED_GTF} -o <tmp>.txt {input.bams}`.
@@ -528,7 +551,7 @@ git commit -m "feat(trim): add SE/PE fastp trimming and bowtie2 contaminant remo
   - Profile: threads 8, mem_mb 16384.
 
 - [ ] **Step 3: Update the Snakefile targets.** Replace the `clean` targets
-  with `counts`, and keep the fastqc targets.
+      with `counts`, and keep the fastqc targets.
 
 - [ ] **Step 4: Run the dryruns**
 
@@ -548,15 +571,18 @@ git commit -m "feat(align): add STAR genome/transcriptome alignment and CDS coun
 ### Task 6: riboWaltz QC and MultiQC
 
 **Files:**
+
 - Create: `workflow/rules/qc.smk`
 - Create: `workflow/scripts/_ribowaltz_qc.R`
 - Modify: `workflow/Snakefile` (include `qc.smk`, final `PIPELINE_TARGETS`), `config/config.yaml` (`ribowaltz:` block), `config/rivanna/config.yaml`
 
 **Interfaces:**
+
 - Consumes: `star_align` `tx_bam`, `log_final` (Task 5), `FIXED_GTF`
   (Task 3), the fastp `json`, bowtie2 `log` and fastqc sentinel (Task 4),
   and the `count_matrix` `summary` (Task 5).
 - Produces:
+
   - `ribowaltz_qc` outputs:
     - `frame=join(RESULTSDIR, "ribowaltz", "{sample}", "{sample}.frame_summary.tsv")`,
       with columns `sample frame n_psites pct status`, where `status` is
@@ -569,8 +595,9 @@ git commit -m "feat(align): add STAR genome/transcriptome alignment and CDS coun
     report.
 
 - [ ] **Step 1: Write `_ribowaltz_qc.R`.** CLI:
-  `Rscript _ribowaltz_qc.R <tx_bam> <gtf> <sample> <len_min> <len_max> <outdir>`.
-  The steps are:
+      `Rscript _ribowaltz_qc.R <tx_bam> <gtf> <sample> <len_min> <len_max> <outdir>`.
+      The steps are:
+
   1. Symlink the BAM into `tempdir()/<sample>.bam`, because `bamtolist`
      reads a folder.
   2. `annotation_dt <- create_annotation(gtfpath = gtf)`
@@ -594,6 +621,7 @@ git commit -m "feat(align): add STAR genome/transcriptome alignment and CDS coun
   difference in a comment at the top of the script.
 
 - [ ] **Step 2: Write the rules.**
+
   - `ribowaltz_qc`: container `ribowaltz`. Profile: threads 2,
     mem_mb 32768, runtime 120.
   - `multiqc`: container `multiqc`. Inputs are explicit lists: fastqc
@@ -604,16 +632,16 @@ git commit -m "feat(align): add STAR genome/transcriptome alignment and CDS coun
     samples.
 
 - [ ] **Step 3: Update the Snakefile.** Include `qc.smk` and set the final
-  `PIPELINE_TARGETS`.
+      `PIPELINE_TARGETS`.
 
 - [ ] **Step 4: Verify the low-count path.** Write a 10-read SAM by hand.
-  Its `@SQ` headers are two protein-coding transcript IDs taken from
-  `FIXED_GTF` in a dryrun workdir, with lengths from their exons. Place the
-  reads in their CDS, then convert with `samtools view -b` in the
-  `star_ucsc_cufflinks` container. Run the script on it in the `ribowaltz`
-  container.
-  Expected: exit 0, `frame_summary.tsv` shows `low_counts`, and all four
-  PNGs exist.
+      Its `@SQ` headers are two protein-coding transcript IDs taken from
+      `FIXED_GTF` in a dryrun workdir, with lengths from their exons. Place the
+      reads in their CDS, then convert with `samtools view -b` in the
+      `star_ucsc_cufflinks` container. Run the script on it in the `ribowaltz`
+      container.
+      Expected: exit 0, `frame_summary.tsv` shows `low_counts`, and all four
+      PNGs exist.
 
 - [ ] **Step 5: Run the dryruns**
 
@@ -633,6 +661,7 @@ git commit -m "feat(qc): add riboWaltz P-site QC and MultiQC report"
 ### Task 7: Wrapper help, docs, changelog, version
 
 **Files:**
+
 - Modify: `ribold`:
   - `usage()`: remove the mRNA-assembly TODO lines
   - `main()`: remove the TODO comment
@@ -645,7 +674,7 @@ git commit -m "feat(qc): add riboWaltz P-site QC and MultiQC report"
 - Modify: `CHANGELOG.md` (v0.1.0 "Added" entry), `VERSION` → `v0.1.0`
 
 - [ ] **Step 1: Make the edits above.** The docs content comes from the
-  spec's Inputs, Paired-end strategy and Outputs sections.
+      spec's Inputs, Paired-end strategy and Outputs sections.
 - [ ] **Step 2: Verify.**
 
 Run: `./ribold -h | grep -c TODO; ./ribold -V; pre-commit run --all-files`
@@ -663,6 +692,7 @@ git commit -m "docs: document v0.1.0 usage, inputs and outputs"
 ### Task 8: End-to-end validation on real data
 
 **Files:**
+
 - Create: `tests/data/README.md`. It records the SRA accessions used, the
   library kit and adapter, the subsampling command and the results.
 
@@ -673,7 +703,7 @@ Subsample each to 2M reads (pairs) with
 `seqtk sample -s 1` into `/scratch/$USER/ribold_testdata/`.
 
 - [ ] **Step 1: Init and run.** Set up a workdir with a mixed sheet (SE
-  sample + PE sample) and the correct adapter(s) in `config.yaml`. Then:
+      sample + PE sample) and the correct adapter(s) in `config.yaml`. Then:
 
 Run: `./ribold -w /scratch/$USER/ribold_e2e -m init -g hg38 -s <sheet>`, edit the config, then `./ribold -w /scratch/$USER/ribold_e2e -m run`
 Expected: `pipeline.completed` exists in the workdir.
@@ -681,6 +711,7 @@ Expected: `pipeline.completed` exists in the workdir.
 - [ ] **Step 2: Check the success criteria.**
 
 Run:
+
 ```bash
 W=/scratch/$USER/ribold_e2e/results
 cat $W/ribowaltz/*/*.frame_summary.tsv
@@ -688,7 +719,9 @@ head -3 $W/counts/ribold_cds_counts.tsv
 grep -E "Assigned|Unassigned_NoFeatures" $W/counts/ribold_cds_counts.featureCounts.summary
 ls -la $W/multiqc/multiqc_report.html
 ```
+
 Expected:
+
 - each sample has one frame with `pct` > 50 and `status` `ok`
 - the counts header is `gene_id<TAB><sample names>`
 - `Assigned` is the largest category
@@ -696,10 +729,10 @@ Expected:
 - the riboWaltz length-distribution PNG peaks at 28–30 nt (look at it)
 
 - [ ] **Step 3: Check strand.** On the PE sample, rerun `count_matrix` by
-  hand with `-s 2` into a scratch file.
-  Expected: Assigned with `-s 1` is well above Assigned with `-s 2`. If not,
-  record it in `tests/data/README.md` and flag it to the user; do not
-  silently change the default.
+      hand with `-s 2` into a scratch file.
+      Expected: Assigned with `-s 1` is well above Assigned with `-s 2`. If not,
+      record it in `tests/data/README.md` and flag it to the user; do not
+      silently change the default.
 
 - [ ] **Step 4: Write `tests/data/README.md`, then commit**
 

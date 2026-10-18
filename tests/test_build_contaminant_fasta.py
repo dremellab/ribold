@@ -21,11 +21,26 @@ def _write_fasta(path, records, width=60):
     return str(path)
 
 
-def _gtf_line(chrom, feature, start, end, strand, gene_id, tx_id, gene_type="snoRNA", gene_name=None):
+def _gtf_line(
+    chrom,
+    feature,
+    start,
+    end,
+    strand,
+    gene_id,
+    tx_id,
+    gene_type="snoRNA",
+    gene_name=None,
+):
     attrs = f'gene_id "{gene_id}"; transcript_id "{tx_id}"; gene_type "{gene_type}";'
     if gene_name:
         attrs += f' gene_name "{gene_name}";'
-    return "\t".join([chrom, "test", feature, str(start), str(end), ".", strand, ".", attrs]) + "\n"
+    return (
+        "\t".join(
+            [chrom, "test", feature, str(start), str(end), ".", strand, ".", attrs]
+        )
+        + "\n"
+    )
 
 
 @pytest.fixture
@@ -91,7 +106,9 @@ def test_biotype_filter(tmp_path):
         tmp_path,
         [
             _gtf_line("chr1", "exon", 1, 10, "+", "g1", "t1", gene_type="snoRNA"),
-            _gtf_line("chr1", "exon", 20, 30, "+", "g2", "t2", gene_type="protein_coding"),
+            _gtf_line(
+                "chr1", "exon", 20, 30, "+", "g2", "t2", gene_type="protein_coding"
+            ),
         ],
     )
     regions = bcf.gtf_regions(gtf, biotypes={"snoRNA"})
@@ -99,7 +116,10 @@ def test_biotype_filter(tmp_path):
 
 
 def test_name_prefers_gene_name(tmp_path):
-    gtf = _gtf(tmp_path, [_gtf_line("chr1", "exon", 5, 8, "-", "g1", "t1", gene_name="SNORD3A")])
+    gtf = _gtf(
+        tmp_path,
+        [_gtf_line("chr1", "exon", 5, 8, "-", "g1", "t1", gene_name="SNORD3A")],
+    )
     assert bcf.gtf_regions(gtf)[0].name == "SNORD3A|chr1:5-8(-)"
 
 
@@ -127,13 +147,23 @@ def test_index_fasta_matches_samtools_layout(tmp_path, genome):
 
 
 def test_main_writes_regions_then_rdna(tmp_path, genome):
-    gtf1 = _gtf(tmp_path, [_gtf_line("chr1", "exon", 5, 8, "+", "g1", "t1", gene_type="rRNA")], "r.gtf")
-    gtf2 = _gtf(tmp_path, [_gtf_line("chr1", "exon", 5, 8, "+", "dup", "t9", gene_type="tRNA")], "t.gtf")
+    gtf1 = _gtf(
+        tmp_path,
+        [_gtf_line("chr1", "exon", 5, 8, "+", "g1", "t1", gene_type="rRNA")],
+        "r.gtf",
+    )
+    gtf2 = _gtf(
+        tmp_path,
+        [_gtf_line("chr1", "exon", 5, 8, "+", "dup", "t9", gene_type="tRNA")],
+        "t.gtf",
+    )
     host = _gtf(
         tmp_path,
         [
             _gtf_line("chr1", "exon", 1, 4, "-", "sno", "t2", gene_type="snoRNA"),
-            _gtf_line("chr1", "exon", 20, 30, "+", "pc", "t3", gene_type="protein_coding"),
+            _gtf_line(
+                "chr1", "exon", 20, 30, "+", "pc", "t3", gene_type="protein_coding"
+            ),
         ],
         "host.gtf",
     )

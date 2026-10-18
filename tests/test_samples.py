@@ -24,7 +24,9 @@ def test_se_only_sheet_without_r2_column():
 
 
 def test_pe_only():
-    out = parse_samples(_df([["s1", "g1", "a_R1.fq.gz", "a_R2.fq.gz"]]), check_exists=False)
+    out = parse_samples(
+        _df([["s1", "g1", "a_R1.fq.gz", "a_R2.fq.gz"]]), check_exists=False
+    )
     assert list(out["layout"]) == ["PE"]
 
 

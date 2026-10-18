@@ -54,10 +54,18 @@ def parse_samples(df: pd.DataFrame, check_exists: bool = True) -> pd.DataFrame:
     if check_exists:
         unreadable = []
         for _, row in out.iterrows():
-            paths = [row["path_to_R1"]] + ([row["path_to_R2"]] if row["layout"] == "PE" else [])
-            unreadable.extend(f"{row['sampleName']}: {p or '<empty path_to_R1>'}" for p in paths if not _readable(p))
+            paths = [row["path_to_R1"]] + (
+                [row["path_to_R2"]] if row["layout"] == "PE" else []
+            )
+            unreadable.extend(
+                f"{row['sampleName']}: {p or '<empty path_to_R1>'}"
+                for p in paths
+                if not _readable(p)
+            )
         if unreadable:
-            raise FileNotFoundError("FASTQ files missing or not readable:\n  " + "\n  ".join(unreadable))
+            raise FileNotFoundError(
+                "FASTQ files missing or not readable:\n  " + "\n  ".join(unreadable)
+            )
 
     return out
 
@@ -66,7 +74,9 @@ def validate_trim_config(trim: dict, layouts: set[str]) -> None:
     """Reject trim settings that cannot work for the layouts present."""
     pe_mode = trim.get("pe_mode")
     if pe_mode not in PE_MODES:
-        raise ValueError(f"trim.pe_mode must be one of {sorted(PE_MODES)}, got {pe_mode!r}")
+        raise ValueError(
+            f"trim.pe_mode must be one of {sorted(PE_MODES)}, got {pe_mode!r}"
+        )
     # SE samples (and PE samples in r1 mode) are trimmed as single-end, where
     # fastp adapter auto-detection is unreliable on short inserts.
     single_end_trimmed = "SE" in layouts or ("PE" in layouts and pe_mode == "r1")
