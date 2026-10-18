@@ -59,13 +59,10 @@ include: "rules/count_matrix.smk"
 PIPELINE_TARGETS = []
 
 PIPELINE_TARGETS.extend(
-    expand(join(RESULTSDIR, "{sample}", "trim", "{sample}.trimmed.fastq.gz"), sample=SAMPLES)
+    expand(join(RESULTSDIR, "{sample}", "contaminants", "{sample}.clean.fastq.gz"), sample=SAMPLES)
 )
-PIPELINE_TARGETS.extend(
-    expand(join(RESULTSDIR, "{sample}", "fastqc", "{sample}.raw_fastqc.html"), sample=SAMPLES)
-)
+PIPELINE_TARGETS.extend(expand(join(RESULTSDIR, "{sample}", "fastqc", "done.txt"), sample=SAMPLES))
 PIPELINE_TARGETS.append(join(STAR_INDEX_DIR, "SA"))
-PIPELINE_TARGETS.extend(CONTAM_IDX_FILES)
 
 
 rule all:
