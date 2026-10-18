@@ -2,4 +2,72 @@
 title: "Usage"
 ---
 
-TODO: document `ribold` wrapper usage (init/dryrun/run/runlocal/unlock/reset/touch) on Rivanna.
+RIBOLD runs on Rivanna only. Set up the environment first (see
+[Prerequisites](prereq.qmd)):
+
+```bash
+source /project/dremel_lab/scripts/.sh_common
+mamba activate pipelines
+```
+
+## Quick start
+
+```bash
+# 1. create a workdir with config.yaml, samples.tsv and the cluster profile
+ribold -w /scratch/$USER/my_riboseq -m init -g hg38 -s /path/to/samples.tsv
+
+# 2. edit the config: at minimum set trim.adapter_sequence for your kit
+vi /scratch/$USER/my_riboseq/config.yaml
+
+# 3. check the job graph without running anything
+ribold -w /scratch/$USER/my_riboseq -m dryrun
+
+# 4. submit the head job to SLURM
+ribold -w /scratch/$USER/my_riboseq -m run
+```
+
+`run` submits one head job with `sbatch`; Snakemake then submits each rule as
+its own SLURM job. Follow progress with:
+
+```bash
+squeue -u $USER
+tail -f /scratch/$USER/my_riboseq/logs/slurm-<jobid>.out
+ls -1 /scratch/$USER/my_riboseq/pipeline.*      # running / completed / failed / canceled
+cat /scratch/$USER/my_riboseq/pipeline.status.json
+```
+
+## Arguments
+
+| Argument | Description |
+|---|---|
+| `-w`, `--workdir` | Output folder. `init` refuses a folder that already exists. |
+| `-m`, `--runmode` | See below. |
+| `-g`, `--host` | Host genome, `init` only. Default `hg38` (GRCh38 + the chrR 45S rDNA contig, GENCODE v38 GTF). |
+| `-s`, `--manifest` | Sample sheet copied to `WORKDIR/samples.tsv`, `init` only. See [Inputs](inputs.qmd). |
+| `-i`, `--sifdir` | Folder of pre-pulled SIF images. Default: the lab's shared image folder. |
+| `-V`, `--version` | Print the version and exit. |
+| `-h`, `--help` | Print help. |
+
+## Run modes
+
+| Mode | What it does |
+|---|---|
+| `init` | Create the workdir: `config.yaml`, `samples.tsv`, `config/rivanna/`. |
+| `dryrun` | Build the job graph and print every shell command without running anything. |
+| `run` | Submit the pipeline to SLURM via a head job. |
+| `runlocal` | Run on the current (interactive) node without SLURM. |
+| `unlock` | Remove a stale Snakemake lock after an interrupted run. Refused while a run is active. |
+| `reconfig` | Rewrite `config.yaml` from the template. **Overwrites your edits.** |
+| `reset` | **Delete the workdir** and run `init` again. |
+| `recluster` | Re-copy the cluster profile into `WORKDIR/config/`. |
+| `touch` | Mark existing outputs as up to date. |
+| `printbinds` | Print the Apptainer bind paths. |
+
+## Re-running
+
+Running `dryrun` or `run` again in the same workdir only reruns jobs whose
+outputs are missing or whose inputs, parameters or code changed. The
+references under `WORKDIR/ref/` are built once per workdir and reused.
+
+Changing a setting in `config.yaml` (for example `counting.strandedness`)
+reruns only the rules that use it.

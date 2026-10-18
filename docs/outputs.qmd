@@ -2,4 +2,73 @@
 title: "Outputs"
 ---
 
-TODO: document the results/ layout (trimmed reads, mRNA reference, alignments, count matrix).
+## Layout
+
+```text
+WORKDIR/
+├── config.yaml, samples.tsv, config/rivanna/
+├── pipeline.{running,completed,failed,canceled}, pipeline.status.json
+├── logs/                                 SLURM logs of the head job and each rule
+├── ref/                                  built once per workdir
+│   ├── star_index/                       STAR genome index (no GTF; GTF added at mapping)
+│   ├── ref.fixed.gtf                     cleaned host GTF used by STAR, featureCounts, riboWaltz
+│   ├── contaminants.fa, contaminants.*.bt2   contaminant FASTA and bowtie2 index
+│   └── ribowaltz_annotation.tsv          transcript UTR/CDS lengths for riboWaltz
+└── results/
+    ├── {sample}/
+    │   ├── fastqc/                       FastQC of the raw reads
+    │   ├── trim/                         {sample}.fastp.{html,json} (trimmed FASTQ is temporary)
+    │   ├── contaminants/                 {sample}.clean.fastq.gz, {sample}.bowtie2.log
+    │   └── star/                         {sample}.Aligned.sortedByCoord.out.bam(.bai)
+    │                                     {sample}.Aligned.toTranscriptome.out.bam
+    │                                     {sample}.Log.final.out, {sample}.ReadsPerGene.out.tab
+    ├── counts/
+    │   ├── ribold_cds_counts.tsv
+    │   └── ribold_cds_counts.featureCounts.summary
+    ├── ribowaltz/{sample}/
+    ├── multiqc/multiqc_report.html
+    └── logs/{rule}/                      per-rule logs
+```
+
+## Count matrix
+
+`results/counts/ribold_cds_counts.tsv` has one row per gene and one column per
+sample, in sample-sheet order:
+
+```text
+gene_id	ctrl_1	ctrl_2	...
+```
+
+Counts are reads overlapping annotated CDS (`counting.feature_type`), summed
+per `counting.attribute_type`, on the strand set by `counting.strandedness`.
+Only uniquely mapped reads are counted with the default
+`star.multimap_nmax: 1`. The `.featureCounts.summary` file gives the assigned
+and unassigned read counts per sample and is shown in MultiQC.
+
+## riboWaltz QC
+
+`results/ribowaltz/{sample}/` contains:
+
+| File | Content |
+|---|---|
+| `{sample}.psite_offsets.tsv` | P-site offset per read length (`corrected_offset_from_5` is the one used) |
+| `{sample}.frame_summary.tsv` | `sample frame n_psites pct status`: share of CDS P-sites in each frame |
+| `{sample}.length_distribution.{png,pdf}` | read-length distribution |
+| `{sample}.frame_psite_region.{png,pdf}` | P-site frame in 5' UTR, CDS and 3' UTR |
+| `{sample}.metaprofile_start_stop.{png,pdf}` | P-site metaprofile around start and stop codons |
+| `{sample}.region_psite.{png,pdf}` | P-sites per region against region length |
+
+Good Ribo-seq data shows a read-length peak around 28–30 nt and well over 50%
+of CDS P-sites in one frame. If a sample has fewer than
+`ribowaltz.min_cds_reads` reads in the CDS, the plots are placeholders and
+`status` is `low_counts`; the rest of the pipeline still completes.
+
+## MultiQC
+
+`results/multiqc/multiqc_report.html` collects, per sample:
+
+- FastQC on the raw reads
+- fastp trimming and, for PE, merging rates
+- bowtie2 contaminant removal (the aligned share is the contaminant fraction)
+- STAR alignment rates
+- featureCounts CDS assignment

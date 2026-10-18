@@ -468,8 +468,6 @@ def usage() -> str:
         Optional Arguments:
         --host|-g       : host genome (default hg38; e.g. hg38 or mm39_basic)         (--runmode=init only)
         --manifest|-s   : absolute path to samples.tsv (copied to WORKDIR)            (--runmode=init only)
-        # TODO: additional Ribo-seq-specific input flags (e.g. for the on-the-fly
-        # mRNA assembly/reference-prep step) are not yet decided -- add here once settled.
         --sifdir|-i     : path for pre-downloaded SIF images (default: DEFAULT_SHARED_SIF_DIR)
         --help|-h       : print this help
         --version|-V    : print version and exit
@@ -1100,8 +1098,6 @@ def main() -> None:
     parser.add_argument("-w", "--workdir")
     parser.add_argument("-g", "--host")
     parser.add_argument("-s", "--manifest")
-    # TODO: additional Ribo-seq-specific init flags (e.g. for the on-the-fly
-    # mRNA assembly/reference-prep step) are not yet decided.
     parser.add_argument("-i", "--sifdir")
     parser.add_argument("-h", "--help", action="store_true")
     parser.add_argument("-V", "--version", action="store_true")
@@ -1248,6 +1244,10 @@ def main() -> None:
         (workdir / "logs").mkdir(exist_ok=True)
         (workdir / "stats").mkdir(exist_ok=True)
         log_ok(f"Initialization completed for {workdir}")
+        log_warn(
+            "Set trim.adapter_sequence in config.yaml to your library kit's 3' adapter "
+            "(and trim_front/trim_tail for 4N kits) before running"
+        )
         log_next(
             f"Edit {workdir}/config.yaml and {workdir}/samples.tsv, then run: ribold -w {workdir} -m dryrun"
         )

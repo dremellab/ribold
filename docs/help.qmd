@@ -2,4 +2,40 @@
 title: "Help"
 ---
 
-TODO: document troubleshooting/support for RIBOLD.
+## Common issues
+
+**`init` or `dryrun` fails on the sample sheet.** Check that the file is
+tab-separated, has the `sampleName`, `groupName` and `path_to_R1` columns,
+uses unique sample names (letters, digits, `_ . -`) and points at readable
+FASTQs. See [Inputs](inputs.qmd).
+
+**`trim.adapter_sequence is 'auto'` error.** Set the 3' adapter of your
+library kit in `config.yaml`. Auto-detection is only allowed for R2 in PE
+merge mode.
+
+**`trim_adapters` fails with "has N reads after trimming".** Almost always a
+wrong adapter or wrong `trim_front`/`trim_tail`. Open the sample's
+`results/{sample}/trim/{sample}.fastp.html` and check the adapter and the
+insert-size plot.
+
+**Very low PE merge rate.** Check the fastp report. Try `trim.pe_mode: r1`,
+or lower `trim.overlap_len_require` if inserts are very short.
+
+**Low CDS assignment in featureCounts.** Check `counting.strandedness`: rerun
+with `1` and `2` and keep the one with far more assigned reads.
+
+**riboWaltz shows `low_counts`.** The sample has fewer than
+`ribowaltz.min_cds_reads` reads in the CDS within the length window. Check
+the contaminant fraction in MultiQC and the read-length window.
+
+**A rule fails after submission.** Look at `results/logs/{rule}/` and
+`logs/` in the workdir, and at `squeue -u $USER`. Rerunning
+`ribold -m run` resumes from the failed jobs. If Snakemake reports a lock
+after an interrupted run, use `ribold -m unlock`.
+
+## Getting help
+
+Contact the maintainer at
+[cud2td@virginia.edu](mailto:cud2td@virginia.edu), or open an issue at
+<https://github.com/dremellab/ribold/issues>. Include the command you ran,
+the workdir path and the relevant log lines.

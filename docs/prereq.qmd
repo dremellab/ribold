@@ -2,4 +2,32 @@
 title: "Prerequisites"
 ---
 
-TODO: document prerequisites for running RIBOLD on Rivanna (dremel_lab `pipelines` mamba env, Apptainer).
+RIBOLD is tested and supported on UVA Rivanna only.
+
+1. **Rivanna account** with access to the `dremel_lab` allocation. See the
+   [Research Computing website](https://www.rc.virginia.edu/).
+2. **UVA VPN**, then log in:
+
+   ```bash
+   ssh <your_computing_id>@login.hpc.virginia.edu
+   ```
+
+3. **Environment.** The shared `pipelines` mamba environment provides
+   Snakemake and Python:
+
+   ```bash
+   source /project/dremel_lab/scripts/.sh_common
+   mamba activate pipelines
+   ribold --help
+   ```
+
+4. **Containers.** Every rule runs in an Apptainer container. Images are read
+   from the lab's shared folder, `/project/dremel_lab/workflows/singularity_images`;
+   a missing image is pulled on first use into the cache under
+   `/scratch/$USER`. Use `-i/--sifdir` to point at another image folder.
+
+5. **References.** Host genomes live in
+   `/project/dremel_lab/workflows/reference_data/fasta_gtf`. Host `hg38`
+   resolves to `hg38.fa` (GRCh38 plus the chrR 45S rDNA contig) and
+   `hg38.gtf` (GENCODE v38). The STAR index, contaminant index and riboWaltz
+   annotation are built inside each workdir on the first run.

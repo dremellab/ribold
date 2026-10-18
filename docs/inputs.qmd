@@ -2,4 +2,130 @@
 title: "Inputs"
 ---
 
-TODO: document the Ribo-seq sample manifest and config.yaml inputs.
+## Sample sheet (`samples.tsv`)
+
+Tab-separated, one row per sample, with a header:
+
+| Column | Required | Description |
+|---|---|---|
+| `sampleName` | yes | Unique. Letters, digits, `_`, `.` and `-` only. |
+| `groupName` | yes | Condition or group label. |
+| `path_to_R1` | yes | Absolute path to the R1 FASTQ (gzipped). |
+| `path_to_R2` | no | Absolute path to R2 for paired-end samples. Leave empty (or drop the column) for single-end. |
+
+Single-end and paired-end samples can be mixed in one sheet. The layout is
+decided per sample: a non-empty `path_to_R2` makes the sample paired-end.
+
+```text
+sampleName	groupName	path_to_R1	path_to_R2
+ctrl_1	ctrl	/path/ctrl_1.fastq.gz
+ctrl_2	ctrl	/path/ctrl_2_R1.fastq.gz	/path/ctrl_2_R2.fastq.gz
+```
+
+`init` and `dryrun` stop with a clear message if a FASTQ is missing or
+unreadable, a `sampleName` is duplicated or invalid, or a `groupName` is
+empty.
+
+## Paired-end handling
+
+Every sample leaves trimming as one single-end FASTQ, so all later steps treat
+SE and PE samples the same way. `trim.pe_mode` controls how PE samples get
+there:
+
+- `merge` (default): fastp merges each read pair by overlap and keeps only the
+  merged reads, which are the exact footprint. Pairs that do not merge are
+  dropped; the fastp report shows how many. Merged reads are written in R1
+  orientation, so `counting.strandedness` means the same for SE and PE.
+- `r1`: ignore R2 and trim R1 as single-end. Use this when merging behaves
+  badly, for example with kits that add non-templated bases to R2.
+
+## Adapters and 4N kits
+
+**Set `trim.adapter_sequence` to your kit's 3' adapter before running.** Most
+of each Ribo-seq read is adapter, and fastp's single-end auto-detection is
+unreliable on short inserts, so `"auto"` is rejected when any sample is
+trimmed as single-end (SE samples, or PE with `pe_mode: r1`).
+`trim.adapter_sequence_r2: "auto"` is fine for PE merge, where adapters are
+found by read overlap.
+
+For kits with random bases on the insert (for example 4N on each side), set
+`trim.trim_front` and `trim.trim_tail` to the number of random bases. For PE
+merge, `trim_tail` is removed from the 5' end of R2, which is the 3' end of
+the insert.
+
+Trimming runs in two fastp passes because fastp applies `--trim_tail` before
+adapter removal and its length filter before merging:
+
+1. adapter removal, `trim_front`, quality trimming, PE merging
+2. `trim_tail` (SE and `r1` mode) and the `min_len`–`max_len` window
+
+A sample with fewer than `trim.min_reads` reads after trimming fails with a
+message pointing at its fastp report; the usual cause is a wrong adapter.
+
+## `config.yaml`
+
+`init` writes `config.yaml` from the template and fills in the paths. Every
+tool setting is in this file.
+
+### `trim` (fastp)
+
+| Key | Default | Description |
+|---|---|---|
+| `adapter_sequence` | `AGATCGGAAGAGCACACGTCT` | R1 3' adapter; set per kit |
+| `adapter_sequence_r2` | `auto` | PE only; `auto` uses fastp's PE adapter detection |
+| `trim_front` | `0` | bases removed from the 5' end |
+| `trim_tail` | `0` | bases removed from the 3' end after adapter removal |
+| `min_len`, `max_len` | `20`, `40` | length window kept after trimming (merged insert for PE) |
+| `qualified_quality_phred` | `15` | fastp `-q` |
+| `pe_mode` | `merge` | `merge` or `r1` |
+| `overlap_len_require` | `10` | PE merge: minimum R1/R2 overlap. fastp's default of 30 would drop most footprints |
+| `min_reads` | `10000` | fail a sample with fewer reads after trimming |
+
+### `contaminants` (bowtie2)
+
+Trimmed reads are aligned to a contaminant index and only unaligned reads are
+kept. The index is built once per workdir from:
+
+| Key | Description |
+|---|---|
+| `gtfs` | GTFs whose regions are extracted from the host FASTA (rRNA, mitochondrial tRNA, nuclear tRNA) |
+| `host_gtf_biotypes` | `gene_type` values also pulled from the host GTF (default snoRNA, snRNA) |
+| `rdna_fasta`, `rdna_contig` | FASTA and contig name of the 45S rDNA unit (`chrR`) |
+
+### `star` (alignment)
+
+| Key | Default | STAR flag |
+|---|---|---|
+| `multimap_nmax` | `1` | `--outFilterMultimapNmax` (nf-core uses 20) |
+| `mismatch_nmax` | `2` | `--outFilterMismatchNmax` |
+| `align_ends_type` | `EndToEnd` | `--alignEndsType`; keep EndToEnd so read 5' ends stay exact for P-site offsets |
+| `sjdb_overhang_min` | `1` | `--alignSJDBoverhangMin` |
+| `sam_attributes` | `NH HI AS nM NM MD` | `--outSAMattributes` |
+| `extra_args` | `""` | any other STAR flags |
+
+`--quantMode TranscriptomeSAM GeneCounts` and sorted BAM output are always on
+because later steps need them.
+
+### `counting` (featureCounts)
+
+| Key | Default | Description |
+|---|---|---|
+| `feature_type` | `CDS` | `-t`; `exon` also counts UTR reads |
+| `attribute_type` | `gene_id` | `-g`; e.g. `gene_name` |
+| `strandedness` | `1` | `-s`; 0 unstranded, 1 sense (most ligation kits), 2 antisense |
+| `extra_args` | `""` | e.g. `-Q 10` or `-M --fraction` |
+
+### `ribowaltz` (P-site QC)
+
+| Key | Default | Description |
+|---|---|---|
+| `length_min`, `length_max` | `25`, `35` | read lengths used for P-site QC |
+| `min_cds_reads` | `1000` | below this, write placeholder plots and status `low_counts` |
+| `flanking` | `6` | `psite()`: nt a read must extend past the start codon |
+| `extremity` | `auto` | `psite()`: `auto`, `5end` or `3end` |
+| `metaprofile_utr5l`, `metaprofile_cdsl`, `metaprofile_utr3l` | `25`, `40`, `25` | metaprofile window sizes (nt) |
+
+### `containers`
+
+Container image for each tool. Change only if you need a different tool
+version.
