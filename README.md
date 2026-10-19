@@ -13,6 +13,10 @@ QC and a MultiQC report. The design follows the core of nf-core/riboseq.
 
 ## Workflow
 
+![RIBOLD Ribo-seq analysis pipeline](docs/assets/images/RIBOLD%20Ribo-seq%20Analysis%20Pipeline.png)
+
+In short:
+
 ```text
 FASTQ ─► FastQC
       └► fastp (2 passes; PE pairs merged or R1 only) ─► bowtie2 vs rRNA/tRNA/snoRNA/snRNA/rDNA
