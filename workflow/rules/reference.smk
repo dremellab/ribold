@@ -65,7 +65,7 @@ rule build_contaminant_fasta:
         set -exo pipefail
         mkdir -p $(dirname {log})
         exec > >(tee -a {log}) 2>&1
-        python -I {params.script} \
+        python3 -I {params.script} \
             --host-fasta {input.fasta} \
             {params.gtf_args} \
             --host-gtf {input.host_gtf} \
