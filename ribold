@@ -467,6 +467,8 @@ def usage() -> str:
 
         Optional Arguments:
         --host|-g       : host genome (default hg38; e.g. hg38 or mm39_basic)         (--runmode=init only)
+        --additives|-a  : comma-separated list of additives (e.g. ERCC,BAC16Insert)   (--runmode=init only)
+        --viruses|-v    : comma-separated list of viruses (e.g. NC_009333.1)          (--runmode=init only)
         --manifest|-s   : absolute path to samples.tsv (copied to WORKDIR)            (--runmode=init only)
         --sifdir|-i     : path for pre-downloaded SIF images (default: DEFAULT_SHARED_SIF_DIR)
         --help|-h       : print this help
@@ -559,6 +561,10 @@ def read_yaml(path: pathlib.Path) -> Dict[str, object]:
         return {}
 
 
+def split_csv(value: str) -> list:
+    return [v.strip() for v in value.split(",") if v.strip()]
+
+
 def write_run_metadata(
     workdir: pathlib.Path,
     runmode: str,
@@ -573,6 +579,8 @@ def write_run_metadata(
 
     config = read_yaml(config_path) if config_path.exists() else {}
     host = str(config.get("host", "") or "")
+    viruses = str(config.get("viruses", "") or "")
+    additives = str(config.get("additives", "") or "")
     containers = config.get("containers", {}) if isinstance(config, dict) else {}
 
     payload = {
@@ -601,7 +609,11 @@ def write_run_metadata(
             "samples_sha256": sha256_file(samples_path)
             if samples_path.exists()
             else "",
-            "references": {"host": host},
+            "references": {
+                "host": host,
+                "viruses": split_csv(viruses),
+                "additives": split_csv(additives),
+            },
         },
         "software": {"containers": containers},
     }
@@ -625,6 +637,8 @@ def read_config_template() -> str:
         tempdir: "TEMP_DIR"
         samples: "WORKDIR/samples.tsv"
         host: "HOST"
+        additives: "ADDITIVES"
+        viruses: "VIRUSES"
         scriptsdir: "PIPELINE_HOME/workflow/scripts"
         resourcesdir: "PIPELINE_HOME/resources"
         fastas_gtfs_dir: "REFS_DIR"
@@ -644,6 +658,8 @@ def render_template(template: str, mapping: Dict[str, str]) -> str:
 def write_config(
     workdir: pathlib.Path,
     host: str,
+    additives: str,
+    viruses: str,
     temp_dir: str,
     refs_dir: str,
 ) -> None:
@@ -656,6 +672,8 @@ def write_config(
             "PIPELINE_HOME": str(PIPELINE_HOME),
             "WORKDIR": str(workdir),
             "HOST": host,
+            "ADDITIVES": additives,
+            "VIRUSES": viruses,
             "TEMP_DIR": temp_dir,
             "REFS_DIR": refs_dir,
         },
@@ -1097,6 +1115,8 @@ def main() -> None:
     parser.add_argument("-m", "--runmode")
     parser.add_argument("-w", "--workdir")
     parser.add_argument("-g", "--host")
+    parser.add_argument("-a", "--additives")
+    parser.add_argument("-v", "--viruses")
     parser.add_argument("-s", "--manifest")
     parser.add_argument("-i", "--sifdir")
     parser.add_argument("-h", "--help", action="store_true")
@@ -1209,6 +1229,8 @@ def main() -> None:
         )
 
     host = args.host or "hg38"
+    additives = (args.additives or "").replace(" ", "")
+    viruses = (args.viruses or "").replace(" ", "")
 
     runmode = args.runmode
 
@@ -1222,10 +1244,12 @@ def main() -> None:
         log_info("Writing config.yaml with the following parameters:")
         log_info(f"Pipeline Dir: {PIPELINE_HOME}")
         log_info(f"Host: {host}")
+        log_info(f"Additives: {additives}")
+        log_info(f"Viruses: {viruses}")
         log_info(f"Temp Dir: {temp_dir}")
         log_info(f"Refs Dir: {refs_dir}")
         log_info(f"Cluster Profile: {cluster_profile}")
-        write_config(workdir, host, temp_dir, refs_dir)
+        write_config(workdir, host, additives, viruses, temp_dir, refs_dir)
         log_ok(f"Completed writing {workdir}/config.yaml")
 
         manifest = args.manifest
@@ -1259,7 +1283,7 @@ def main() -> None:
     if runmode in {"reconfig"}:
         log_step("[reconfig] Rebuilding config.yaml")
         check_essential_files(workdir)
-        write_config(workdir, host, temp_dir, refs_dir)
+        write_config(workdir, host, additives, viruses, temp_dir, refs_dir)
         log_ok(f"{workdir}/config.yaml has been updated!")
         return
 

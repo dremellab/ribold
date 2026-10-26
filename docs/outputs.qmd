@@ -10,8 +10,9 @@ WORKDIR/
 ├── pipeline.{running,completed,failed,canceled}, pipeline.status.json
 ├── logs/                                 SLURM logs of the head job and each rule
 ├── ref/                                  built once per workdir
-│   ├── star_index/                       STAR genome index (no GTF; GTF added at mapping)
-│   ├── ref.fixed.gtf                     cleaned host GTF used by STAR, featureCounts, riboWaltz
+│   ├── star_index/                       STAR index of host + additives + viruses (no GTF; GTF added at mapping)
+│   ├── ref.gtf                           host GTF plus additive/viral GTFs (exons copied as CDS where missing)
+│   ├── ref.fixed.gtf                     cleaned ref.gtf used by STAR, featureCounts, riboWaltz
 │   ├── contaminants.fa, contaminants.*.bt2   contaminant FASTA and bowtie2 index
 │   └── ribowaltz_annotation.tsv          transcript UTR/CDS lengths for riboWaltz
 └── results/

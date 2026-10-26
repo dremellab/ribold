@@ -11,8 +11,19 @@ tempdir: "TEMP_DIR"
 # sampleName\tgroupName\tpath_to_R1\tpath_to_R2 (leave path_to_R2 empty for single-end)
 samples: "WORKDIR/samples.tsv"
 
-# select reference host genome (e.g. hg38, which includes the chrR rDNA contig):
+# select references .... host + additives + viruses (comma-separated), as in HAROLD:
+# host:       "hg38" # host genome, which includes the chrR rDNA contig
+# additives:  "ERCC" # options are ERCC, BAC16Insert, and 4SU1 (leave empty for none)
+# viruses:    "NC_009333.1" # leave empty for host only
+# each name must have <name>.fa and <name>.gtf in fastas_gtfs_dir; additive/viral
+# GTFs without CDS rows get their exon rows copied as CDS so they are counted.
+# Viruses available (see HAROLD config for details):
+#   NC_007605.1 EBV, NC_000898.1 HHV-6B, NC_001664.4 HHV-6A, NC_001716.2 HHV-7,
+#   NC_006273.2 HCMV, NC_009333.1 KSHV, NC_045512.2 SARS-CoV-2, MN485971.1 HIV,
+#   NC_001806.2 HSV-1 strain 17, KT899744.1 HSV-1 strain KOS, MH636806.1 MHV68
 host: "HOST"
+additives: "ADDITIVES"
+viruses: "VIRUSES"
 
 ## you most probably dont need to change these
 scriptsdir: "PIPELINE_HOME/workflow/scripts"

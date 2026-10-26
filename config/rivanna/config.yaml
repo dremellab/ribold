@@ -49,6 +49,7 @@ default-resources:
 # --- Per-rule overrides ---
 
 set-threads:
+  build_ref: 1
   create_star_index: 16
   build_contaminant_fasta: 1
   build_contaminant_index: 8
@@ -64,6 +65,12 @@ set-threads:
 
 # threads are repeated under set-resources because _get_threads() reads them there
 set-resources:
+  # cat of host + additive/viral FASTAs and a streaming GTF pass; a few minutes on hg38
+  build_ref:
+    threads: 1
+    mem_mb: 8192
+    runtime: 60
+
   # human genome STAR index needs ~32 GB
   create_star_index:
     threads: 16

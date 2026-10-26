@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.2.0] - 2026-10-26
+
+### Added
+
+- Host + virus references, as in HAROLD: `ribold -m init` takes
+  `-a/--additives` (ERCC, BAC16Insert, 4SU1) and `-v/--viruses` (e.g.
+  `NC_009333.1`), written to `additives`/`viruses` in `config.yaml`. Both
+  default to empty (host only).
+- New `build_ref` rule combines host, additive and viral FASTAs/GTFs into
+  `ref/ref.fa` (temporary) and `ref/ref.gtf`; the STAR index and fixed GTF
+  are built from these. Additive/viral GTFs without CDS rows get each exon
+  copied as a CDS row so they are counted by featureCounts and treated as
+  coding by riboWaltz. The rule fails if a sequence name or `gene_id`
+  appears in more than one genome.
+- Run metadata records the additives and viruses.
+
+### Changed
+
+- The STAR index now depends on `ref/ref.gtf`, so existing v0.1.0 workdirs
+  rebuild the index, alignments and downstream outputs on the next run.
+
 ## [v0.1.0] - 2026-10-18
 
 First working version of the RIBOLD Ribo-seq pipeline.

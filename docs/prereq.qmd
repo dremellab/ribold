@@ -29,5 +29,6 @@ RIBOLD is tested and supported on UVA Rivanna only.
 5. **References.** Host genomes live in
    `/project/dremel_lab/workflows/reference_data/fasta_gtf`. Host `hg38`
    resolves to `hg38.fa` (GRCh38 plus the chrR 45S rDNA contig) and
-   `hg38.gtf` (GENCODE v38). The STAR index, contaminant index and riboWaltz
+   `hg38.gtf` (GENCODE v38). Additives and viruses (`-a`, `-v`) come from
+   the same folder as `<name>.fa` and `<name>.gtf`. The STAR index, contaminant index and riboWaltz
    annotation are built inside each workdir on the first run.

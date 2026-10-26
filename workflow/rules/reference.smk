@@ -1,12 +1,51 @@
 ###################################################################################
+# composite reference: host + additives + viruses (as in HAROLD's ref/ref.fa, ref/ref.gtf)
+# additive/viral GTFs without CDS rows get exon rows copied as CDS (_build_ref_gtf.py)
+###################################################################################
+
+rule build_ref:
+    input:
+        fastas=[ancient(f) for f in [HOST_FA] + EXTRA_FAS],
+        host_gtf=ancient(HOST_GTF),
+        extra_gtfs=[ancient(g) for g in EXTRA_GTFS],
+    output:
+        fasta=temp(REF_FA),
+        gtf=REF_GTF,
+    params:
+        script=join(SCRIPTS_DIR, "_build_ref_gtf.py"),
+        extra_args=" ".join(f"--extra-gtf {g}" for g in EXTRA_GTFS),
+    threads: _get_threads("build_ref", profile_config)
+    resources:
+        runtime=lambda wildcards, attempt: _get_runtime_with_retries("build_ref", profile_config, attempt),
+    container:
+        config["containers"]["star_ucsc_cufflinks"]
+    log:
+        join(_logdir("build_ref"), "build_ref.log")
+    shell:
+        r"""
+        set -exo pipefail
+        mkdir -p $(dirname {log})
+        exec > >(tee -a {log}) 2>&1
+        # sequence names must be unique across host, additives and viruses
+        dups=$(grep -h '^>' {input.fastas} | awk '{{print $1}}' | sort | uniq -d)
+        if [[ -n "$dups" ]]; then
+            echo "ERROR: sequence names found in more than one FASTA: $dups" >&2
+            exit 1
+        fi
+        cat {input.fastas} > {output.fasta}
+        python -E {params.script} --host-gtf {input.host_gtf} {params.extra_args} --out {output.gtf}
+        """
+
+
+###################################################################################
 # STAR genome index + fixed GTF (ported from HAROLD create_index.smk)
 # the GTF is supplied at mapping time via --sjdbGTFfile, as in HAROLD
 ###################################################################################
 
 rule create_star_index:
     input:
-        fasta=ancient(HOST_FA),
-        gtf=ancient(HOST_GTF),
+        fasta=REF_FA,
+        gtf=REF_GTF,
     output:
         sa=join(STAR_INDEX_DIR, "SA"),
         fixed_gtf=FIXED_GTF,

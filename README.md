@@ -35,6 +35,7 @@ source /project/dremel_lab/scripts/.sh_common
 mamba activate pipelines
 
 ribold -w /scratch/$USER/my_riboseq -m init -g hg38 -s /path/to/samples.tsv
+# host + virus (and spike-ins), as in HAROLD: add -v NC_009333.1 [-a ERCC]
 # set trim.adapter_sequence (and trim_front/trim_tail for 4N kits) in config.yaml
 ribold -w /scratch/$USER/my_riboseq -m dryrun
 ribold -w /scratch/$USER/my_riboseq -m run

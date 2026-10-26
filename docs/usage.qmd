@@ -43,6 +43,8 @@ cat /scratch/$USER/my_riboseq/pipeline.status.json
 | `-w`, `--workdir` | Output folder. `init` refuses a folder that already exists. |
 | `-m`, `--runmode` | See below. |
 | `-g`, `--host` | Host genome, `init` only. Default `hg38` (GRCh38 + the chrR 45S rDNA contig, GENCODE v38 GTF). |
+| `-a`, `--additives` | Comma-separated spike-ins/constructs added to the reference (`ERCC`, `BAC16Insert`, `4SU1`), `init` only. Default none. |
+| `-v`, `--viruses` | Comma-separated viral genomes added to the reference (e.g. `NC_009333.1` for KSHV), `init` only. Default none. |
 | `-s`, `--manifest` | Sample sheet copied to `WORKDIR/samples.tsv`, `init` only. See [Inputs](inputs.qmd). |
 | `-i`, `--sifdir` | Folder of pre-pulled SIF images. Default: the lab's shared image folder. |
 | `-V`, `--version` | Print the version and exit. |
@@ -68,6 +70,24 @@ cat /scratch/$USER/my_riboseq/pipeline.status.json
 Running `dryrun` or `run` again in the same workdir only reruns jobs whose
 outputs are missing or whose inputs, parameters or code changed. The
 references under `WORKDIR/ref/` are built once per workdir and reused.
+
+## Host + virus
+
+Use `-v` (and `-a` for spike-ins) at `init` to align against the host plus
+viral genomes, as in HAROLD:
+
+```bash
+ribold -w /scratch/$USER/my_riboseq -m init -g hg38 -v NC_009333.1 -s /path/to/samples.tsv
+```
+
+Each name must have `<name>.fa` and `<name>.gtf` in the shared reference
+folder. The FASTAs are combined into one STAR index and the GTFs into
+`ref/ref.gtf`. The lab's viral and spike-in GTFs have exon rows but no CDS
+rows, so RIBOLD copies each exon as a CDS row: viral ORFs then appear in the
+CDS count matrix and riboWaltz treats them as coding. Viral gene IDs keep
+their accession prefix (e.g. `NC_009333_HHV8GK18_gp01`). Contaminant
+removal is still host-only. The run stops if a sequence name or `gene_id`
+appears in more than one genome.
 
 Changing a setting in `config.yaml` (for example `counting.strandedness`)
 reruns only the rules that use it.

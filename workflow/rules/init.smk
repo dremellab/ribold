@@ -115,8 +115,26 @@ for varname in ["WORKDIR", "SCRIPTS_DIR", "RESOURCES_DIR", "FASTAS_GTFS_DIR", "R
     globals()[varname] = globals()[varname].rstrip(r"\/")
 
 # reference files (host FASTA/GTF from the shared fasta_gtf folder, built indices under REF_DIR)
+if HOST == "":
+    raise ValueError("host is not set in config.yaml; RIBOLD needs a host genome (e.g. hg38)")
 HOST_FA = join(FASTAS_GTFS_DIR, f"{HOST}.fa")
 HOST_GTF = join(FASTAS_GTFS_DIR, f"{HOST}.gtf")
+
+# optional additives (ERCC, BAC16Insert, 4SU1) and viruses (e.g. NC_009333.1), comma-separated as in HAROLD;
+# they are appended to the host to build the composite STAR reference (ref/ref.fa, ref/ref.gtf)
+ADDITIVES = [a for a in str(config.get("additives", "") or "").replace(" ", "").split(",") if a]
+VIRUSES = [v for v in str(config.get("viruses", "") or "").replace(" ", "").split(",") if v]
+EXTRAS = ADDITIVES + VIRUSES
+if len(set(EXTRAS)) != len(EXTRAS):
+    raise ValueError(f"additives/viruses list a genome more than once: {EXTRAS}")
+EXTRA_FAS = [join(FASTAS_GTFS_DIR, f"{e}.fa") for e in EXTRAS]
+EXTRA_GTFS = [join(FASTAS_GTFS_DIR, f"{e}.gtf") for e in EXTRAS]
+_missing_refs = [f for f in [HOST_FA, HOST_GTF] + EXTRA_FAS + EXTRA_GTFS if not os.path.exists(f)]
+if _missing_refs:
+    raise FileNotFoundError(f"reference files not found in {FASTAS_GTFS_DIR}: {_missing_refs}")
+
+REF_FA = join(REF_DIR, "ref.fa")
+REF_GTF = join(REF_DIR, "ref.gtf")
 STAR_INDEX_DIR = join(REF_DIR, "star_index")
 FIXED_GTF = join(REF_DIR, "ref.fixed.gtf")
 CONTAM_FA = join(REF_DIR, "contaminants.fa")
@@ -141,5 +159,6 @@ if "workflow" in globals() and getattr(workflow, "dryrun", False):
     print("SAMPLES:", SAMPLES)
     print("SAMPLENAME2GROUPNAME:", SAMPLENAME2GROUPNAME)
     print("SAMPLE2LAYOUT:", SAMPLE2LAYOUT)
+    print("HOST:", HOST, "ADDITIVES:", ADDITIVES, "VIRUSES:", VIRUSES)
     print("Initialization complete.")
 ###################################################################################
