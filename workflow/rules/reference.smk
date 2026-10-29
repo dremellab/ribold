@@ -17,8 +17,9 @@ rule build_ref:
     threads: _get_threads("build_ref", profile_config)
     resources:
         runtime=lambda wildcards, attempt: _get_runtime_with_retries("build_ref", profile_config, attempt),
+    # _build_ref_gtf.py needs python >= 3.7; star_ucsc_cufflinks only has 3.6
     container:
-        config["containers"]["star_ucsc_cufflinks"]
+        config["containers"]["bowtie2"]
     log:
         join(_logdir("build_ref"), "build_ref.log")
     shell:
@@ -33,7 +34,7 @@ rule build_ref:
             exit 1
         fi
         cat {input.fastas} > {output.fasta}
-        python -E {params.script} --host-gtf {input.host_gtf} {params.extra_args} --out {output.gtf}
+        python3 -E {params.script} --host-gtf {input.host_gtf} {params.extra_args} --out {output.gtf}
         """
 
 
