@@ -75,6 +75,80 @@ rule ribowaltz_qc:
 
 
 ###################################################################################
+# alignment summary: reads left after each step, per sample (as in HAROLD's
+# alignmentqc/alignment_summary.tsv); idxstats splits mapped reads by contig
+###################################################################################
+
+rule bam_idxstats:
+    input:
+        bam=join(RESULTSDIR, "{sample}", "star", "{sample}.Aligned.sortedByCoord.out.bam"),
+        bai=join(RESULTSDIR, "{sample}", "star", "{sample}.Aligned.sortedByCoord.out.bam.bai"),
+    output:
+        idxstats=join(RESULTSDIR, "{sample}", "star", "{sample}.idxstats.tsv"),
+    threads: _get_threads("bam_idxstats", profile_config)
+    resources:
+        runtime=lambda wildcards, attempt: _get_runtime_with_retries("bam_idxstats", profile_config, attempt),
+    container:
+        config["containers"]["samtools"]
+    log:
+        join(_logdir("bam_idxstats"), "{sample}.log")
+    shell:
+        r"""
+        set -exo pipefail
+        mkdir -p $(dirname {log})
+        exec > >(tee -a {log}) 2>&1
+        samtools idxstats {input.bam} > {output.idxstats}
+        """
+
+
+rule alignment_summary:
+    input:
+        fastp=expand(join(RESULTSDIR, "{sample}", "trim", "{sample}.fastp.json"), sample=SAMPLES),
+        bowtie2=expand(join(RESULTSDIR, "{sample}", "contaminants", "{sample}.bowtie2.log"), sample=SAMPLES),
+        star=expand(join(RESULTSDIR, "{sample}", "star", "{sample}.Log.final.out"), sample=SAMPLES),
+        idxstats=expand(join(RESULTSDIR, "{sample}", "star", "{sample}.idxstats.tsv"), sample=SAMPLES),
+        frames=expand(join(RESULTSDIR, "ribowaltz", "{sample}", "{sample}.frame_summary.tsv"), sample=SAMPLES),
+        offsets=expand(join(RESULTSDIR, "ribowaltz", "{sample}", "{sample}.psite_offsets.tsv"), sample=SAMPLES),
+        fc_summary=join(RESULTSDIR, "counts", "ribold_cds_counts.featureCounts.summary"),
+        counts=join(RESULTSDIR, "counts", "ribold_cds_counts.tsv"),
+        extra_fas=[ancient(f) for f in EXTRA_FAS],
+        extra_gtfs=[ancient(g) for g in EXTRA_GTFS],
+    output:
+        summary=join(RESULTSDIR, "alignmentqc", "alignment_summary.tsv"),
+        mqc=join(RESULTSDIR, "alignmentqc", "alignment_summary_mqc.tsv"),
+    params:
+        script=join(SCRIPTS_DIR, "_alignment_summary.py"),
+        samples=" ".join(SAMPLES),
+        rdna_contig=config["contaminants"]["rdna_contig"],
+        extra_args=" ".join(
+            f"--extra {e} {fa} {gtf}" for e, fa, gtf in zip(EXTRAS, EXTRA_FAS, EXTRA_GTFS)
+        ),
+    threads: _get_threads("alignment_summary", profile_config)
+    resources:
+        runtime=lambda wildcards, attempt: _get_runtime_with_retries("alignment_summary", profile_config, attempt),
+    # pure-python script; the bowtie2 image has python 3.11
+    container:
+        config["containers"]["bowtie2"]
+    log:
+        join(_logdir("alignment_summary"), "alignment_summary.log")
+    shell:
+        r"""
+        set -exo pipefail
+        mkdir -p $(dirname {log})
+        exec > >(tee -a {log}) 2>&1
+        python3 -E {params.script} \
+            --results-dir {RESULTSDIR} \
+            --samples {params.samples} \
+            --rdna-contig {params.rdna_contig} \
+            {params.extra_args} \
+            --fc-summary {input.fc_summary} \
+            --counts {input.counts} \
+            --output {output.summary} \
+            --mqc-output {output.mqc}
+        """
+
+
+###################################################################################
 # MultiQC: explicit file lists so stray files cannot add duplicate samples
 ###################################################################################
 
@@ -85,6 +159,7 @@ rule multiqc:
         bowtie2=expand(join(RESULTSDIR, "{sample}", "contaminants", "{sample}.bowtie2.log"), sample=SAMPLES),
         star=expand(join(RESULTSDIR, "{sample}", "star", "{sample}.Log.final.out"), sample=SAMPLES),
         counts=join(RESULTSDIR, "counts", "ribold_cds_counts.featureCounts.summary"),
+        alignment_summary=join(RESULTSDIR, "alignmentqc", "alignment_summary_mqc.tsv"),
     output:
         html=join(RESULTSDIR, "multiqc", "multiqc_report.html"),
     params:
@@ -109,5 +184,6 @@ rule multiqc:
             {input.fastp} \
             {input.bowtie2} \
             {input.star} \
-            {input.counts}
+            {input.counts} \
+            {input.alignment_summary}
         """

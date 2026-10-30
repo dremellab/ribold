@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Alignment summary, as in HAROLD: new `bam_idxstats` and
+  `alignment_summary` rules write `results/alignmentqc/alignment_summary.tsv`
+  with the reads left after each step per sample (fastp, bowtie2, STAR
+  outcome, reads on host / rDNA contig / each additive and virus, CDS counts
+  per genome, riboWaltz read length, P-site offset and frame). Its key
+  columns are shown as a table in the MultiQC report.
+
+### Fixed
+
+- `build_ref` runs in the bowtie2 image (Python 3.11); the previous image
+  had Python 3.6, which cannot run `_build_ref_gtf.py`.
+- The Rivanna profile no longer lists `params` in `rerun-triggers`, so
+  resubmitting a workdir no longer re-runs every STAR alignment (its temp
+  path is new on each submission).
+- `ribowaltz_qc` memory raised from 32 to 96 GB; a 131 M read sample ran out
+  of memory at 32 GB.
+
 ## [v0.2.0] - 2026-10-26
 
 ### Added

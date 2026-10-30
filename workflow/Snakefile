@@ -65,6 +65,7 @@ PIPELINE_TARGETS.extend(
 )
 PIPELINE_TARGETS.extend(expand(join(RESULTSDIR, "ribowaltz", "{sample}", "{sample}.frame_summary.tsv"), sample=SAMPLES))
 PIPELINE_TARGETS.append(join(RESULTSDIR, "multiqc", "multiqc_report.html"))
+PIPELINE_TARGETS.append(join(RESULTSDIR, "alignmentqc", "alignment_summary.tsv"))
 
 
 rule all:

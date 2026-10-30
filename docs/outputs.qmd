@@ -23,10 +23,14 @@ WORKDIR/
     │   └── star/                         {sample}.Aligned.sortedByCoord.out.bam(.bai)
     │                                     {sample}.Aligned.toTranscriptome.out.bam
     │                                     {sample}.Log.final.out, {sample}.ReadsPerGene.out.tab
+    │                                     {sample}.idxstats.tsv (mapped reads per contig)
     ├── counts/
     │   ├── ribold_cds_counts.tsv
     │   └── ribold_cds_counts.featureCounts.summary
     ├── ribowaltz/{sample}/
+    ├── alignmentqc/
+    │   ├── alignment_summary.tsv         reads left after each step, per sample
+    │   └── alignment_summary_mqc.tsv     key columns, shown in MultiQC
     ├── multiqc/multiqc_report.html
     └── logs/{rule}/                      per-rule logs
 ```
@@ -64,6 +68,30 @@ of CDS P-sites in one frame. If a sample has fewer than
 `ribowaltz.min_cds_reads` reads in the CDS, the plots are placeholders and
 `status` is `low_counts`; the rest of the pipeline still completes.
 
+## Alignment summary
+
+`results/alignmentqc/alignment_summary.tsv` has one row per sample and tracks
+how many reads are left after each step (as in HAROLD's
+`alignmentqc/alignment_summary.tsv`, extended to every RIBOLD step):
+
+| Columns | Source |
+|---|---|
+| `library_type`, `raw_reads` (read pairs for PE), `adapter_trimmed`, `removed_low_quality`, `removed_too_short` | fastp report (first pass; fastp counts both mates for PE) |
+| `trimmed_reads`, `contaminant_reads`, `clean_reads` | bowtie2 log (`trimmed_reads` is after the length window) |
+| `star_input`, `uniquely_mapped`, `multi_mapped`, `too_many_loci`, `unmapped_mismatches`, `unmapped_too_short`, `unmapped_other` | STAR `Log.final.out` |
+| `host_mapped`, `<rdna_contig>_mapped`, `<additive/virus>_mapped` | `samtools idxstats` of the sorted BAM |
+| `cds_assigned`, `no_feature`, `ambiguous` | featureCounts summary |
+| `host_cds`, `<additive/virus>_cds` | CDS count matrix, split by the genome each gene comes from |
+| `top_read_length`, `top_length_pct`, `psite_offset`, `cds_psites`, `top_frame_pct`, `ribowaltz_status` | riboWaltz (`NA` when a sample has too few CDS reads) |
+| `pct_trimmed_of_raw`, `pct_contaminant`, `pct_unique_of_clean`, `pct_cds_of_unique`, `pct_cds_of_raw`, `pct_<additive/virus>_cds` | derived |
+
+With `star.multimap_nmax: 1`, STAR reports every multi-mapper under
+`too_many_loci`, so `multi_mapped` is 0. Reads on the rDNA contig after
+contaminant removal are reads bowtie2 missed.
+
+`alignment_summary_mqc.tsv` holds the key columns as a MultiQC custom-content
+table ("RIBOLD read tracking" in the report).
+
 ## MultiQC
 
 `results/multiqc/multiqc_report.html` collects, per sample:
@@ -73,3 +101,4 @@ of CDS P-sites in one frame. If a sample has fewer than
 - bowtie2 contaminant removal (the aligned share is the contaminant fraction)
 - STAR alignment rates
 - featureCounts CDS assignment
+- RIBOLD read tracking (key columns of the alignment summary)
