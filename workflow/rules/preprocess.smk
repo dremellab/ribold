@@ -100,6 +100,8 @@ rule remove_contaminants:
         log=join(RESULTSDIR, "{sample}", "contaminants", "{sample}.bowtie2.log"),
     params:
         idx=CONTAM_IDX,
+        seed_length=config["contaminants"].get("seed_length", 10),
+        seed_mismatches=config["contaminants"].get("seed_mismatches", 1),
     threads: _get_threads("remove_contaminants", profile_config)
     resources:
         runtime=lambda wildcards, attempt: _get_runtime_with_retries("remove_contaminants", profile_config, attempt),
@@ -116,7 +118,7 @@ rule remove_contaminants:
         # bowtie2's alignment summary goes to stderr; MultiQC parses {output.log}
         bowtie2 \
             -p {threads} \
-            --very-sensitive -L 15 \
+            --very-sensitive -L {params.seed_length} -N {params.seed_mismatches} \
             -x {params.idx} \
             -U {input.trimmed} \
             --un-gz {output.clean} \

@@ -16,6 +16,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   per genome, riboWaltz read length, P-site offset and frame). Its key
   columns are shown as a table in the MultiQC report.
 
+### Changed
+
+- Contaminant removal uses bowtie2 `-L 10 -N 1` (was `-L 15 -N 0`), set by
+  the new `contaminants.seed_length` and `contaminants.seed_mismatches`
+  options. With `-L 15 -N 0`, reads with a non-templated 5' base plus one
+  mismatch found no exact seed and escaped removal (e.g. rRNA reads later
+  placed on `chrR` by STAR). `-N 1` is several times slower than `-N 0`;
+  set `seed_mismatches: 0` to trade a little sensitivity for speed.
+  Existing workdirs re-run contaminant removal and everything downstream on
+  the next run.
+
 ### Fixed
 
 - `build_ref` runs in the bowtie2 image (Python 3.11); the previous image

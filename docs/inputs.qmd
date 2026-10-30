@@ -91,6 +91,8 @@ kept. The index is built once per workdir from:
 | `gtfs` | GTFs whose regions are extracted from the host FASTA (rRNA, mitochondrial tRNA, nuclear tRNA) |
 | `host_gtf_biotypes` | `gene_type` values also pulled from the host GTF (default snoRNA, snRNA) |
 | `rdna_fasta`, `rdna_contig` | FASTA and contig name of the 45S rDNA unit (`chrR`) |
+| `seed_length` | bowtie2 `-L` seed length (default 10). With 15, reads carrying a non-templated 5' base plus one mismatch found no exact seed and escaped removal |
+| `seed_mismatches` | bowtie2 `-N`, mismatches allowed in a seed (0 or 1; default 1). On 2 M GSE60040 reads, `-L 10 -N 1` took ~8x longer than `-L 10 -N 0` and removed about the same reads |
 
 ### `star` (alignment)
 

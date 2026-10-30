@@ -52,6 +52,8 @@ contaminants:
     - "REFS_DIR/hg38_basic.chrM_tRNA.gtf"
     - "REFS_DIR/hg38.tRNAs.hg38chroms.gtf"
   host_gtf_biotypes: ["snoRNA", "snRNA"] # also pulled from the host GTF
+  seed_length: 10 # bowtie2 -L; 10 catches reads with a 5' non-templated base plus one mismatch (15 missed them)
+  seed_mismatches: 1 # bowtie2 -N (0 or 1); 1 is more sensitive but several times slower
 
 # STAR alignment (EndToEnd, tuned for ~30 nt footprints)
 # --quantMode TranscriptomeSAM GeneCounts and sorted BAM output are always on;
