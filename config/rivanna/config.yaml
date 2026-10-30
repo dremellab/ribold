@@ -15,7 +15,7 @@ verbose: true
 printshellcmds: true
 
 # rerun settings
-rerun-triggers: [mtime, input, params, code, software-env]
+rerun-triggers: [mtime, input, code, software-env]
 rerun-incomplete: true
 ignore-incomplete: false
 
