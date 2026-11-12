@@ -64,6 +64,7 @@ set-threads:
   multiqc: 2
   bam_idxstats: 1
   alignment_summary: 1
+  translation_efficiency: 1
 
 # threads are repeated under set-resources because _get_threads() reads them there
 set-resources:
@@ -152,4 +153,10 @@ set-resources:
   alignment_summary:
     threads: 1
     mem_mb: 4096
+    runtime: 30
+
+  # joins two count matrices and reads gene names from ref.fixed.gtf; a few minutes on hg38
+  translation_efficiency:
+    threads: 1
+    mem_mb: 8192
     runtime: 30

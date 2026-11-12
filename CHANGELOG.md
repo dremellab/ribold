@@ -15,6 +15,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   outcome, reads on host / rDNA contig / each additive and virus, CDS counts
   per genome, riboWaltz read length, P-site offset and frame). Its key
   columns are shown as a table in the MultiQC report.
+- Translation efficiency (TE) from HAROLD RNA-seq CDS counts (#8): with the
+  new `te.rna_counts` and `te.rna_samples` options pointing at HAROLD's
+  `results/counts/cds_counts_matrix.tsv` and `samples.tsv`, the new
+  `translation_efficiency` rule pairs samples by `groupName` and writes
+  `results/te/te_by_group.tsv` (mean counts, CPM, TE and log2 TE per gene
+  and group, optionally relative to `te.reference_group`),
+  `results/te/te_matrix.tsv` and `results/te/te_pairing.log`. The CPM
+  library size is all CDS-assigned reads or host genes only
+  (`te.library_size`); TE is NA below `te.min_count`. Off by default.
 
 ### Changed
 

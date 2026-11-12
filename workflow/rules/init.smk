@@ -155,6 +155,24 @@ SAMPLENAME2GROUPNAME = dict(zip(SAMPLESDF["sampleName"], SAMPLESDF["groupName"])
 SAMPLE2LAYOUT = dict(zip(SAMPLESDF["sampleName"], SAMPLESDF["layout"]))
 PE_MODE = config["trim"]["pe_mode"]
 
+# optional translation efficiency (TE) against HAROLD RNA-seq CDS counts; off while rna_counts is empty
+config.setdefault("te", {})
+TE_RNA_COUNTS = str(config["te"].get("rna_counts", "") or "").strip()
+TE_RNA_SAMPLES = str(config["te"].get("rna_samples", "") or "").strip()
+RUN_TE = TE_RNA_COUNTS != ""
+if RUN_TE:
+    if TE_RNA_SAMPLES == "":
+        raise ValueError("te.rna_counts is set but te.rna_samples is empty; give HAROLD's samples.tsv")
+    if str(config["te"].get("library_size", "all")) not in ("all", "host"):
+        raise ValueError(f"te.library_size must be 'all' or 'host', not {config['te'].get('library_size')!r}")
+    _te_groups = set(pd.read_csv(TE_RNA_SAMPLES, sep="\t", dtype=str)["groupName"].str.strip())
+    _te_paired = sorted(set(SAMPLENAME2GROUPNAME.values()) & _te_groups)
+    if not _te_paired:
+        raise ValueError(f"no groupName is shared between {MANIFEST_FILE} and {TE_RNA_SAMPLES}")
+    _te_ref = str(config["te"].get("reference_group", "") or "").strip()
+    if _te_ref and _te_ref not in _te_paired:
+        raise ValueError(f"te.reference_group {_te_ref!r} is not in both sample sheets (paired: {_te_paired})")
+
 if "workflow" in globals() and getattr(workflow, "dryrun", False):
     print("SAMPLES:", SAMPLES)
     print("SAMPLENAME2GROUPNAME:", SAMPLENAME2GROUPNAME)

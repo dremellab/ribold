@@ -56,6 +56,11 @@ include: "rules/preprocess.smk"
 include: "rules/align.smk"
 include: "rules/count_matrix.smk"
 include: "rules/qc.smk"
+# defined only when te.rna_counts is set, so configs without a HAROLD run are unaffected
+if RUN_TE:
+
+    include: "rules/te.smk"
+
 
 PIPELINE_TARGETS = []
 
@@ -66,6 +71,8 @@ PIPELINE_TARGETS.extend(
 PIPELINE_TARGETS.extend(expand(join(RESULTSDIR, "ribowaltz", "{sample}", "{sample}.frame_summary.tsv"), sample=SAMPLES))
 PIPELINE_TARGETS.append(join(RESULTSDIR, "multiqc", "multiqc_report.html"))
 PIPELINE_TARGETS.append(join(RESULTSDIR, "alignmentqc", "alignment_summary.tsv"))
+if RUN_TE:
+    PIPELINE_TARGETS.append(join(RESULTSDIR, "te", "te_by_group.tsv"))
 
 
 rule all:

@@ -127,6 +127,18 @@ because later steps need them.
 | `extremity` | `auto` | `psite()`: `auto`, `5end` or `3end` |
 | `metaprofile_utr5l`, `metaprofile_cdsl`, `metaprofile_utr3l` | `25`, `40`, `25` | metaprofile window sizes (nt) |
 
+### `te` (translation efficiency)
+
+Optional. Leave `rna_counts` empty to skip.
+
+| Key | Meaning |
+|---|---|
+| `rna_counts` | HAROLD `results/counts/cds_counts_matrix.tsv` |
+| `rna_samples` | HAROLD `samples.tsv`; its `groupName`s are matched to this run's |
+| `library_size` | CPM denominator: `all` CDS-assigned reads (default) or `host` genes only |
+| `min_count` | minimum mean count per group on both sides for a TE value (default 10) |
+| `reference_group` | optional group (e.g. `hpi8`) to report TE relative to |
+
 ### `containers`
 
 Container image for each tool. Change only if you need a different tool

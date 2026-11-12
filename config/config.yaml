@@ -84,6 +84,15 @@ ribowaltz:
   metaprofile_cdsl: 40
   metaprofile_utr3l: 25
 
+# translation efficiency (TE) from HAROLD RNA-seq CDS counts; skipped while rna_counts is ""
+# samples are paired per groupName; both runs must use the same host/additives/viruses
+te:
+  rna_counts: "" # HAROLD results/counts/cds_counts_matrix.tsv (HAROLD with featurecounts_cds.run: true)
+  rna_samples: "" # HAROLD samples.tsv (sampleName -> groupName)
+  library_size: "all" # CPM denominator: "all" CDS-assigned reads, or "host" genes only
+  min_count: 10 # TE is NA when the mean count per group is below this on either side
+  reference_group: "" # e.g. "hpi8": also report TE relative to this group
+
 # containers
 containers:
   fastqc: "docker://seqinfomics/fastqc:0.12.1"
