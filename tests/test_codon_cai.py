@@ -45,9 +45,53 @@ def test_select_reference_top_n():
     assert cai.select_reference(cpm, 2, exclude={"B"}) == ["A", "C"]
 
 
-COUNTS = Path("/project/dremel_lab/workflows/reference_data/fasta_gtf/hg38.gtf")
+HOST_GTF = Path("/project/dremel_lab/workflows/reference_data/fasta_gtf/hg38.gtf")
+HOST_FA = Path("/project/dremel_lab/workflows/reference_data/fasta_gtf/hg38.fa")
+COUNTS = Path("/scratch/cud2td/analysis/GSE59717_BK012101/results/counts/cds_counts_matrix.tsv")
+VIRAL_GTF = Path(
+    "/project/dremel_lab/GitRepos/hsv1-annotation/output/KT899744delRR/KT899744delRR.master.gtf"
+)
+VIRAL_FA = Path(
+    "/project/dremel_lab/GitRepos/hsv1-annotation/sources/KT899744delRR/KT899744delRR.fa"
+)
+REAL = [HOST_GTF, HOST_FA, COUNTS, VIRAL_GTF, VIRAL_FA]
 
 
-@pytest.mark.skipif(not COUNTS.exists(), reason="host reference/GSE59717 counts absent")
-def test_real_reference_has_500_genes_none_viral():
-    pytest.skip("real-data check not implemented yet")
+@pytest.fixture(scope="module")
+def real_run(tmp_path_factory):
+    import statistics
+
+    import cds_extract as ce
+    import codon_metrics as cm
+
+    out = tmp_path_factory.mktemp("real")
+    host = {g: r["seq"] for g, r in ce.extract_cds(HOST_FA, HOST_GTF).items()
+            if not ce.validate_cds(r["seq"])}
+    virus = {g: r["seq"] for g, r in ce.extract_cds(VIRAL_FA, VIRAL_GTF).items()
+             if g.startswith("KT899744delRR_") and not ce.validate_cds(r["seq"])}
+    ref = cai.run(host, virus, COUNTS, ["mock_rep1", "mock_rep2"], 500, out)
+    w = cai.build_weights({g: host[g] for g in ref})
+    return {"ref": ref, "host": host, "virus": virus, "w": w,
+            "median": statistics.median, "cm": cm}
+
+
+@pytest.mark.skipif(not all(p.exists() for p in REAL), reason="real reference files absent")
+def test_real_reference_500_none_viral(real_run):
+    assert len(real_run["ref"]) == 500
+    assert len(set(real_run["ref"])) == 500
+    assert not any(g.startswith("KT899744delRR_") for g in real_run["ref"])
+
+
+@pytest.mark.skipif(not all(p.exists() for p in REAL), reason="real reference files absent")
+def test_real_gc3_cai_medians_reported(real_run, capsys):
+    cm, med, w = real_run["cm"], real_run["median"], real_run["w"]
+    out = {}
+    for name in ("host", "virus"):
+        seqs = real_run[name]
+        out[name] = (
+            med([cm.gc_gc3(s)[1] for s in seqs.values()]),
+            med([cai.cai(s, w) for s in seqs.values()]),
+        )
+    with capsys.disabled():
+        print("\nmedian GC3 / CAI:", out)
+    assert all(0 < v < 1 for pair in out.values() for v in pair)  # sanity only

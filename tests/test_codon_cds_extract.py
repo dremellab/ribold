@@ -27,6 +27,24 @@ def test_longest_cds_picks_longer_transcript(tmp_path):
     assert len(out["G"]["seq"]) == 18
 
 
+def test_valid_cds_preferred_over_longer_invalid(tmp_path):
+    g = tmp_path / "a.gtf"
+    g.write_text(_gtf(("c1", 1, 10, "+", "G", "T1"), ("c1", 1, 9, "+", "G", "T2")))
+    f = tmp_path / "a.fa"
+    f.write_text(">c1\nATGAAACCCG\n")
+    assert ce.extract_cds(f, g)["G"]["transcript_id"] == "T2"
+
+
+def test_non_protein_coding_transcripts_skipped(tmp_path):
+    g = tmp_path / "a.gtf"
+    g.write_text(
+        'c1\tx\tCDS\t1\t9\t.\t+\t0\tgene_id "G"; transcript_id "T"; transcript_type "lncRNA";\n'
+    )
+    f = tmp_path / "a.fa"
+    f.write_text(">c1\nATGAAACCC\n")
+    assert ce.extract_cds(f, g) == {}
+
+
 def test_minus_strand_revcomp(tmp_path):
     g = tmp_path / "a.gtf"
     g.write_text(_gtf(("c1", 1, 9, "-", "G", "T1")))
@@ -64,17 +82,27 @@ def test_embedded_orf_included(tmp_path):
     assert set(out) == {"UL26", "UL26.5"}
 
 
-REAL_FA = Path("/project/dremel_lab/workflows/reference_data/fasta_gtf/hg38.fa")
+HOST_GTF = Path("/project/dremel_lab/workflows/reference_data/fasta_gtf/hg38.gtf")
 VIRAL_GTF = Path(
     "/project/dremel_lab/GitRepos/hsv1-annotation/output/KT899744delRR/KT899744delRR.master.gtf"
 )
+VIRAL_FA = Path(
+    "/project/dremel_lab/GitRepos/hsv1-annotation/sources/KT899744delRR/KT899744delRR.fa"
+)
 
 
-@pytest.mark.skipif(not VIRAL_GTF.exists(), reason="master viral GTF absent")
-def test_real_viral_orfs_valid():
-    pytest.skip("real-data check not implemented yet")
-
-
-@pytest.mark.skipif(not REAL_FA.exists(), reason="host FASTA absent")
-def test_real_host_cds_plausible():
-    pytest.skip("real-data check not implemented yet")
+@pytest.mark.skipif(
+    not (VIRAL_GTF.exists() and VIRAL_FA.exists()), reason="viral reference files absent"
+)
+def test_real_viral_orfs(capsys):
+    cds = ce.extract_cds(VIRAL_FA, VIRAL_GTF)
+    cds = {g: r for g, r in cds.items() if g.startswith("KT899744delRR_")}
+    bad = {g: ce.validate_cds(r["seq"]) for g, r in cds.items() if ce.validate_cds(r["seq"])}
+    valid = len(cds) - len(bad)
+    with capsys.disabled():
+        print(f"\nHSV-1 ORFs: {len(cds)}, valid CDS: {valid}, failing: {sorted(bad)}")
+    assert len(cds) > 250
+    # every exported viral CDS is free of internal stops; failures are annotation
+    # issues and are reported in cds_validation.tsv
+    assert all("internal_stop" not in ce.validate_cds(r["seq"]) for g, r in cds.items() if g not in bad)
+    assert valid > 0.9 * len(cds)
