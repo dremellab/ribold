@@ -48,6 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ribold` can be run from any directory: dryrun, unlock and the SLURM head
   job pass the cluster profile as an absolute path (`WORKDIR/config/<profile>`)
   instead of `config/<profile>`, which only worked from inside WORKDIR.
+- `ribold` accepts HAROLD-style `-w=PATH` (and `-m=MODE` etc.), as its usage
+  text already stated; argparse had read `-w=PATH` as the value `=PATH`.
 - `ribold -m dryrun` and `-m runlocal` now exit non-zero when Snakemake fails;
   the output was piped through `tee` without `pipefail`, so the exit code was
   always `tee`'s.

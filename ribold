@@ -476,6 +476,7 @@ def usage() -> str:
 
         Example:
           ribold -w /my/output/folder -m init
+          ribold -w=/my/output/folder -m=dryrun
           ribold --workdir /my/output/folder --runmode dryrun
           ribold --workdir=/my/output/folder --runmode=run
 
@@ -1113,6 +1114,21 @@ def printbinds(profile_path: pathlib.Path) -> None:
     print(apptainer_args)
 
 
+def split_short_equals(argv: List[str]) -> List[str]:
+    """Accept HAROLD-style `-w=PATH` by splitting `-X=VALUE` into `-X VALUE`.
+
+    argparse would otherwise read `-w=PATH` as the value `=PATH`. Long
+    options (`--workdir=PATH`) are left alone; argparse handles them.
+    """
+    out: List[str] = []
+    for a in argv:
+        if len(a) > 3 and a[0] == "-" and a[1] != "-" and a[2] == "=":
+            out.extend([a[:2], a[3:]])
+        else:
+            out.append(a)
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("-m", "--runmode")
@@ -1141,7 +1157,7 @@ def main() -> None:
     parser.add_argument("--reason", default="", help=argparse.SUPPRESS)
     parser.add_argument("--job-id", default="NA", help=argparse.SUPPRESS)
     parser.add_argument("--log-file", default=None, help=argparse.SUPPRESS)
-    args = parser.parse_args()
+    args = parser.parse_args(split_short_equals(sys.argv[1:]))
 
     if args.internal_progress_snapshot:
         workdir = pathlib.Path(args.workdir).expanduser().resolve()
