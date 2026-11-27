@@ -53,9 +53,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--virus", required=True, type=Path, help="viral CDS FASTA")
     ap.add_argument("--out", required=True, type=Path, help="host_vs_virus_codon_usage.tsv")
     a = ap.parse_args(argv)
-    rows = compare(read_fasta(a.host), read_fasta(a.virus))
-    a.out.parent.mkdir(parents=True, exist_ok=True)
-    with open(a.out, "w") as fh:
+    write_table(compare(read_fasta(a.host), read_fasta(a.virus)), a.out)
+    return 0
+
+
+def write_table(rows: list[dict], out: Path) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with open(out, "w") as fh:
         fh.write("\t".join(COLS) + "\n")
         for r in rows:
             fh.write(
@@ -64,7 +68,6 @@ def main(argv: list[str] | None = None) -> int:
                 )
                 + "\n"
             )
-    return 0
 
 
 if __name__ == "__main__":

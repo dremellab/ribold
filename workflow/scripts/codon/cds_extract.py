@@ -48,6 +48,13 @@ def parse_cds(gtf: Path) -> dict[str, dict[str, list[tuple]]]:
             gid = attrs.get("gene_id")
             if gid is None:
                 continue
+            # keep protein-coding transcripts only (Ensembl: transcript_type,
+            # master viral GTF: transcript_biotype)
+            biotype = attrs.get("transcript_type", attrs.get("transcript_biotype"))
+            if biotype is not None and biotype != "protein_coding":
+                continue
+            if attrs.get("gene_biotype") in ("noncoding", "miRNA"):
+                continue
             tid = attrs.get("transcript_id", gid)
             genes.setdefault(gid, {}).setdefault(tid, []).append(
                 (f[0], int(f[3]), int(f[4]), f[6])
@@ -81,28 +88,29 @@ def validate_cds(seq: str) -> list[str]:
 def extract_cds(fasta: Path, gtf: Path) -> dict[str, dict]:
     """Longest CDS per gene (all genes, valid or not), keyed by gene ID."""
     genome = read_fasta(fasta)
+    return extract_from_genome(genome, gtf)
+
+
+def extract_from_genome(genome: dict[str, str], gtf: Path) -> dict[str, dict]:
     out: dict[str, dict] = {}
     for gid, txs in parse_cds(gtf).items():
         best = None
         for tid in sorted(txs):
             seq = assemble(txs[tid], genome)
-            if best is None or len(seq) > len(best["seq"]):
-                best = {"transcript_id": tid, "seq": seq}
+            # longest CDS; a valid CDS is preferred over a longer invalid one
+            key = (not validate_cds(seq), len(seq))
+            if best is None or key > best["key"]:
+                best = {"transcript_id": tid, "seq": seq, "key": key}
         out[gid] = best
     return out
 
 
-def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--gtf", required=True, type=Path)
-    ap.add_argument("--fasta", required=True, type=Path)
-    ap.add_argument("--outdir", required=True, type=Path)
-    a = ap.parse_args(argv)
-    a.outdir.mkdir(parents=True, exist_ok=True)
-    cds = extract_cds(a.fasta, a.gtf)
+def write_outputs(cds: dict[str, dict], outdir: Path) -> int:
+    """Write cds_sequences.fasta and cds_validation.tsv; return valid count."""
+    outdir.mkdir(parents=True, exist_ok=True)
     n_ok = 0
-    with open(a.outdir / "cds_sequences.fasta", "w") as fa, open(
-        a.outdir / "cds_validation.tsv", "w"
+    with open(outdir / "cds_sequences.fasta", "w") as fa, open(
+        outdir / "cds_validation.tsv", "w"
     ) as val:
         val.write("gene_id\ttranscript_id\tlength\tproblems\n")
         for gid in sorted(cds):
@@ -116,6 +124,16 @@ def main(argv: list[str] | None = None) -> int:
                 fa.write(f">{gid}\n{rec['seq']}\n")
                 n_ok += 1
     print(f"valid CDSs: {n_ok}; failed: {len(cds) - n_ok}", file=sys.stderr)
+    return n_ok
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--gtf", required=True, type=Path)
+    ap.add_argument("--fasta", required=True, type=Path)
+    ap.add_argument("--outdir", required=True, type=Path)
+    a = ap.parse_args(argv)
+    write_outputs(extract_cds(a.fasta, a.gtf), a.outdir)
     return 0
 
 

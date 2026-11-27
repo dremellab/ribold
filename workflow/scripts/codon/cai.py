@@ -63,6 +63,90 @@ def read_mean_cpm(counts_tsv: Path, mock_cols: list[str]) -> dict[str, float]:
     }
 
 
+def run(
+    host: dict[str, str],
+    virus: dict[str, str],
+    counts: Path,
+    mock_cols: list[str],
+    n_ref: int,
+    outdir: Path,
+) -> list[str]:
+    """Write codon_reference_weights.tsv and gene_cai.tsv; return reference IDs."""
+    outdir.mkdir(parents=True, exist_ok=True)
+    cpm = {g: v for g, v in read_mean_cpm(counts, mock_cols).items() if g in host}
+    ref_ids = select_reference(cpm, n_ref, exclude=set(virus))
+    w = build_weights({g: host[g] for g in ref_ids})
+    with open(outdir / "codon_reference_weights.tsv", "w") as fh:
+        fh.write("codon\tweight\n")
+        for c in sorted(w):
+            fh.write(f"{c}\t{w[c]:.6g}\n")
+    ref_set = set(ref_ids)
+    with open(outdir / "gene_cai.tsv", "w") as fh:
+        fh.write("gene_id\tsource\tin_reference\tcai\n")
+        for src, seqs in (("host", host), ("virus", virus)):
+            for g in sorted(seqs):
+                fh.write(f"{g}\t{src}\t{int(g in ref_set)}\t{fmt(cai(seqs[g], w))}\n")
+    return ref_ids
+
+
+def sensitivity(
+    host: dict[str, str],
+    virus: dict[str, str],
+    counts: Path,
+    mock_cols: list[str],
+    n_small: int = 500,
+    n_large: int = 1000,
+) -> dict:
+    """Compare CAI from an n_small vs n_large reference set."""
+    cpm = {g: v for g, v in read_mean_cpm(counts, mock_cols).items() if g in host}
+    small = select_reference(cpm, n_small, set(virus))
+    large = select_reference(cpm, n_large, set(virus))
+    ws = build_weights({g: host[g] for g in small})
+    wl = build_weights({g: host[g] for g in large})
+    vs = {g: cai(s, ws) for g, s in virus.items()}
+    vl = {g: cai(s, wl) for g, s in virus.items()}
+    vs = {g: v for g, v in vs.items() if v == v}
+    rank_s = sorted(vs, key=lambda g: (-vs[g], g))
+    rank_l = sorted((g for g in vs if vl[g] == vl[g]), key=lambda g: (-vl[g], g))
+    hs = {g: cai(host[g], ws) for g in host}
+    hl = {g: cai(host[g], wl) for g in host}
+    return {
+        "overlap": len(set(small) & set(large)),
+        "n_small": len(small),
+        "top20_small": rank_s[:20],
+        "top20_large": rank_l[:20],
+        "top20_shared": len(set(rank_s[:20]) & set(rank_l[:20])),
+        "viral_spearman": spearman([vs[g] for g in rank_s], [vl[g] for g in rank_s]),
+        "host_spearman": spearman(
+            [hs[g] for g in sorted(host) if hs[g] == hs[g]],
+            [hl[g] for g in sorted(host) if hs[g] == hs[g]],
+        ),
+    }
+
+
+def _ranks(x: list[float]) -> list[float]:
+    order = sorted(range(len(x)), key=lambda i: x[i])
+    r = [0.0] * len(x)
+    i = 0
+    while i < len(order):
+        j = i
+        while j + 1 < len(order) and x[order[j + 1]] == x[order[i]]:
+            j += 1
+        for k in range(i, j + 1):
+            r[order[k]] = (i + j) / 2 + 1
+        i = j + 1
+    return r
+
+
+def spearman(a: list[float], b: list[float]) -> float:
+    ra, rb = _ranks(a), _ranks(b)
+    n = len(ra)
+    ma, mb = sum(ra) / n, sum(rb) / n
+    num = sum((x - ma) * (y - mb) for x, y in zip(ra, rb))
+    den = math.sqrt(sum((x - ma) ** 2 for x in ra) * sum((y - mb) ** 2 for y in rb))
+    return num / den if den else float("nan")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--host-fasta", required=True, type=Path)
@@ -72,21 +156,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--n-ref", type=int, default=500)
     ap.add_argument("--outdir", required=True, type=Path)
     a = ap.parse_args(argv)
-    a.outdir.mkdir(parents=True, exist_ok=True)
-    host = read_fasta(a.host_fasta)
-    virus = read_fasta(a.virus_fasta)
-    cpm = {g: v for g, v in read_mean_cpm(a.counts, a.mock_cols).items() if g in host}
-    ref_ids = select_reference(cpm, a.n_ref, exclude=set(virus))
-    w = build_weights({g: host[g] for g in ref_ids})
-    with open(a.outdir / "codon_reference_weights.tsv", "w") as fh:
-        fh.write("codon\tweight\n")
-        for c in sorted(w):
-            fh.write(f"{c}\t{w[c]:.6g}\n")
-    with open(a.outdir / "gene_cai.tsv", "w") as fh:
-        fh.write("gene_id\tsource\tin_reference\tcai\n")
-        for src, seqs in (("host", host), ("virus", virus)):
-            for g in sorted(seqs):
-                fh.write(f"{g}\t{src}\t{int(g in ref_ids)}\t{fmt(cai(seqs[g], w))}\n")
+    run(read_fasta(a.host_fasta), read_fasta(a.virus_fasta), a.counts, a.mock_cols, a.n_ref, a.outdir)
     return 0
 
 
