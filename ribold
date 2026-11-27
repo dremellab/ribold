@@ -896,7 +896,10 @@ def runlocal(
     )
     monitor.start()
 
-    cmd_with_tee = cmd_str + f" 2>&1 | tee {shlex.quote(str(runlocal_log))}"
+    # pipefail: report snakemake's exit status, not tee's
+    cmd_with_tee = (
+        f"set -o pipefail; {cmd_str} 2>&1 | tee {shlex.quote(str(runlocal_log))}"
+    )
     proc = subprocess.Popen(
         ["bash", "-lc", cmd_with_tee], env=env, start_new_session=True
     )
@@ -1073,7 +1076,7 @@ def write_sbatch_script(
             "_monitor_pid=$!",
             "",
             "set +e",
-            f"snakemake -s {SNAKEFILE} --directory {workdir_q} -j 100 --verbose {apptainer_prefix} --profile config/{profile} &",
+            f"snakemake -s {SNAKEFILE} --directory {workdir_q} -j 100 --verbose {apptainer_prefix} --profile {profile_dir_q} &",
             "SNAKEMAKE_PID=$!",
             'wait "$SNAKEMAKE_PID"',
             "SNAKEMAKE_EXIT_CODE=$?",
@@ -1338,9 +1341,10 @@ def main() -> None:
         ]
         if env.get("APPTAINER_PREFIX_ARG"):
             cmd.append(env["APPTAINER_PREFIX_ARG"])
-        cmd.extend(["--profile", f"config/{cluster_profile}", "--dry-run"])
+        cmd.extend(["--profile", str(profile_dir), "--dry-run"])
         cmd_str = build_shell_cmd(cmd, module_load, conda_activate, path_prepend)
-        cmd_str += f" | tee {shlex.quote(str(log_path))}"
+        # pipefail: report snakemake's exit status, not tee's
+        cmd_str = f"set -o pipefail; {cmd_str} | tee {shlex.quote(str(log_path))}"
         log_divider()
         result = subprocess.run(["bash", "-lc", cmd_str], env=env)
         log_divider()
@@ -1388,7 +1392,7 @@ def main() -> None:
         try:
             run_snakemake(
                 workdir,
-                f"config/{cluster_profile}",
+                str(profile_dir),
                 ["--unlock"],
                 env,
                 module_load,

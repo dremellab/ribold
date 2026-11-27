@@ -45,6 +45,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   path is new on each submission).
 - `ribowaltz_qc` memory raised from 32 to 96 GB; a 131 M read sample ran out
   of memory at 32 GB.
+- `ribold` can be run from any directory: dryrun, unlock and the SLURM head
+  job pass the cluster profile as an absolute path (`WORKDIR/config/<profile>`)
+  instead of `config/<profile>`, which only worked from inside WORKDIR.
+- `ribold -m dryrun` and `-m runlocal` now exit non-zero when Snakemake fails;
+  the output was piped through `tee` without `pipefail`, so the exit code was
+  always `tee`'s.
 
 ## [v0.2.0] - 2026-10-26
 
