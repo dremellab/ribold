@@ -207,3 +207,45 @@ def test_org_rna_positive_filter():
     res = ig.organism_regression(_org_rows(40, zero_rna=11))
     assert _cai(res, "host", "hpi8", "organism_plus_rna")["n"] == 29
     assert "too few" in _cai(res, "host", "hpi8", "organism_plus_rna")["note"]
+
+
+def _gc3_rows(n, seed=8):
+    import random
+
+    rnd = random.Random(seed)
+    rows = _org_rows(n, seed=seed)
+    for r in rows:
+        r["gc3"] = rnd.random()  # independent of RNA CPM
+        r["log2_te"] += 3.0 * r["gc3"]
+    return rows
+
+
+def _gc3(res, org, grp, model):
+    return next(
+        r for r in res if r["organism"] == org and r["group"] == grp and r["model"] == model and r["term"] == "gc3"
+    )
+
+
+def test_gc3_focal_recovers_planted_effect_independent_of_rna():
+    res = ig.organism_regression(_gc3_rows(400))
+    base = _gc3(res, "host", "hpi8", "organism_gc3_base")
+    rna = _gc3(res, "host", "hpi8", "organism_gc3_plus_rna")
+    assert base["coef"] == pytest.approx(3.0, abs=0.3)
+    assert rna["coef"] == pytest.approx(base["coef"], abs=0.2)
+    assert all(rna[k] is not None for k in ("se", "ci_low", "ci_high", "p", "vif", "r2"))
+    assert base["n"] == rna["n"] == 400
+    # existing CAI rows are unchanged
+    assert _cai(res, "host", "hpi8", "organism_base")["coef"] is not None
+
+
+def test_gc3_focal_min_n_and_rna_filter():
+    res = ig.organism_regression(_gc3_rows(29))
+    assert "too few" in _gc3(res, "host", "hpi8", "organism_gc3_base")["note"]
+    assert _gc3(res, "HSV-1", "mock", "organism_gc3_plus_rna")["n"] == 0
+    rows = _gc3_rows(40)
+    for r in rows[:15]:
+        r["rna_mean_cpm"] = 0.0
+    res = ig.organism_regression(rows)
+    assert _gc3(res, "host", "hpi8", "organism_gc3_base")["n"] == 40
+    assert _gc3(res, "host", "hpi8", "organism_gc3_plus_rna")["n"] == 25
+    assert "too few" in _gc3(res, "host", "hpi8", "organism_gc3_plus_rna")["note"]

@@ -335,6 +335,7 @@ def organism_regression(rows: list[dict], min_n: int = MIN_GENES_ORG_MODEL) -> l
 
     organism_base: log2 TE ~ CAI + GC3 + log10 CDS length.
     organism_plus_rna: the same plus log2 mean RNA CPM, on genes with RNA CPM > 0.
+    organism_gc3_base / organism_gc3_plus_rna: same designs with GC3 as the focal term.
     Groups below min_n genes get one row with a "too few" note and no fit.
     """
     out: list[dict] = []
@@ -345,14 +346,16 @@ def organism_regression(rows: list[dict], min_n: int = MIN_GENES_ORG_MODEL) -> l
                 ["log2_te", "cai", "gc3", "cds_length"],
             )
             rna = [r for r in sub if r["rna_mean_cpm"] is not None and r["rna_mean_cpm"] > 0]
-            for name, data, extra in (
-                ("organism_base", sub, []),
-                ("organism_plus_rna", rna, ["log2_rna_cpm"]),
+            for name, data, extra, focal in (
+                ("organism_base", sub, [], "cai"),
+                ("organism_plus_rna", rna, ["log2_rna_cpm"], "cai"),
+                ("organism_gc3_base", sub, [], "gc3"),
+                ("organism_gc3_plus_rna", rna, ["log2_rna_cpm"], "gc3"),
             ):
                 key = {"organism": org, "group": grp, "model": name, "n": len(data)}
                 if len(data) < min_n:
                     none = dict.fromkeys(("coef", "se", "ci_low", "ci_high", "p", "vif", "r2"))
-                    out.append({**key, **none, "term": "cai", "note": f"too few (n={len(data)} < {min_n})"})
+                    out.append({**key, **none, "term": focal, "note": f"too few (n={len(data)} < {min_n})"})
                     continue
                 X = {
                     "cai": [r["cai"] for r in data],
@@ -363,7 +366,10 @@ def organism_regression(rows: list[dict], min_n: int = MIN_GENES_ORG_MODEL) -> l
                     X["log2_rna_cpm"] = [math.log2(r["rna_mean_cpm"]) for r in data]
                 fit = ols([r["log2_te"] for r in data], X)
                 v = vifs(X)
-                for term in ["intercept"] + list(X):
+                # GC3-focal models report only the focal term; the design is the
+                # same as the CAI models, which already list every term.
+                terms = [focal] if focal == "gc3" else ["intercept"] + list(X)
+                for term in terms:
                     ci = fit["ci"].get(term, (None, None))
                     out.append(
                         {
