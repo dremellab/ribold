@@ -249,3 +249,15 @@ def test_gc3_focal_min_n_and_rna_filter():
     assert _gc3(res, "host", "hpi8", "organism_gc3_base")["n"] == 40
     assert _gc3(res, "host", "hpi8", "organism_gc3_plus_rna")["n"] == 25
     assert "too few" in _gc3(res, "host", "hpi8", "organism_gc3_plus_rna")["note"]
+
+
+def test_plot_stratification_cai(tmp_path):
+    high = [0.7, 0.72, 0.68, 0.75, 0.71]
+    low = [0.6, 0.62, 0.58]
+    out = tmp_path / "box.png"
+    info = ig.plot_stratification_cai(high, low, 2.49874e-07, out)
+    assert out.exists() and out.stat().st_size > 0
+    assert info["labels"] == ["High TE\nn=5", "Low TE\nn=3"]
+    assert info["p_text"] == "Mann-Whitney p = 2.5e-07"
+    info = ig.plot_stratification_cai(high, low, None, tmp_path / "b2.png")
+    assert info["p_text"] == "Mann-Whitney p = NA"

@@ -586,3 +586,23 @@ def write_tsv(path: Path, rows: list[dict], cols: list[str]) -> None:
         fh.write("\t".join(cols) + "\n")
         for r in rows:
             fh.write("\t".join(fmt(r.get(c)) for c in cols) + "\n")
+
+
+def plot_stratification_cai(high: list[float], low: list[float], p: float | None, path: Path) -> dict:
+    """Boxplot of CAI for high- and low-TE HSV-1 genes, with n and the Mann-Whitney p."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    labels = [f"High TE\nn={len(high)}", f"Low TE\nn={len(low)}"]
+    p_text = "Mann-Whitney p = " + ("NA" if p is None else format(p, ".2g"))
+    fig, ax = plt.subplots(figsize=(4, 5))
+    ax.boxplot([high, low], tick_labels=labels, showfliers=True)
+    ax.set_ylabel("CAI")
+    ax.set_title("HSV-1 genes, hpi8")
+    ax.text(0.5, 0.97, p_text, transform=ax.transAxes, ha="center", va="top")
+    fig.tight_layout()
+    fig.savefig(path, dpi=120, metadata={"Software": None})
+    plt.close(fig)
+    return {"labels": labels, "p_text": p_text}

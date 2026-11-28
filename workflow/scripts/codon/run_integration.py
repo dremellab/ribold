@@ -120,6 +120,13 @@ def main(argv: list[str] | None = None) -> int:
     ig.write_tsv(o / "integration_summary.tsv", summary, ["step", "item", "organism", "value", "note"])
     if not a.no_plots:
         _plots(rows, corr, tc, reg, o)
+        cai_p = next((t["p"] for t in strat["tests"] if t["analysis"] == "viral_high_vs_low_TE_hpi8" and t["variable"] == "cai"), None)
+        ig.plot_stratification_cai(
+            [r["cai"] for r in strat["high"] if r["cai"] is not None],
+            [r["cai"] for r in strat["low"] if r["cai"] is not None],
+            cai_p,
+            o / "stratification_cai_hpi8_hsv1.png",
+        )
     return 0
 
 
