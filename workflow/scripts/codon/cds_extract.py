@@ -35,7 +35,10 @@ def revcomp(seq: str) -> str:
 
 
 def parse_cds(gtf: Path) -> dict[str, dict[str, list[tuple]]]:
-    """Return {gene_id: {transcript_id: [(chrom, start, end, strand), ...]}}."""
+    """Return {gene_id: {transcript_id: [(chrom, start, end, strand, phase), ...]}}.
+
+phase is GTF column 8 as a string ("0", "1", "2" or ".").
+"""
     genes: dict[str, dict[str, list[tuple]]] = {}
     with open(gtf) as fh:
         for line in fh:
@@ -57,16 +60,30 @@ def parse_cds(gtf: Path) -> dict[str, dict[str, list[tuple]]]:
                 continue
             tid = attrs.get("transcript_id", gid)
             genes.setdefault(gid, {}).setdefault(tid, []).append(
-                (f[0], int(f[3]), int(f[4]), f[6])
+                (f[0], int(f[3]), int(f[4]), f[6], f[7])
             )
     return genes
 
 
 def assemble(exons: list[tuple], genome: dict[str, str]) -> str:
+    """Concatenate CDS segments in transcript reading order.
+
+    Segments are (chrom, start, end, strand[, phase]). The first segment in
+    reading order (lowest start on +, highest start on -) has its GTF phase
+    (bases to skip at its start) removed; later phases are implied by the
+    preceding lengths. A phase of ".", missing, or unparsable is treated as 0.
+    """
     strand = exons[0][3]
     ordered = sorted(exons, key=lambda e: e[1])
     seq = "".join(genome[e[0]][e[1] - 1 : e[2]] for e in ordered)
-    return revcomp(seq) if strand == "-" else seq
+    if strand == "-":
+        seq = revcomp(seq)
+        first = ordered[-1]
+    else:
+        first = ordered[0]
+    phase = first[4] if len(first) > 4 else "0"
+    skip = int(phase) if phase in ("0", "1", "2") else 0
+    return seq[skip:]
 
 
 def validate_cds(seq: str) -> list[str]:

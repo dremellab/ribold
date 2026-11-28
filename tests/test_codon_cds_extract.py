@@ -106,3 +106,25 @@ def test_real_viral_orfs(capsys):
     # issues and are reported in cds_validation.tsv
     assert all("internal_stop" not in ce.validate_cds(r["seq"]) for g, r in cds.items() if g not in bad)
     assert valid > 0.9 * len(cds)
+
+
+GENOME = {"c1": "ACGTACGTACGTACGTACGT"}
+
+
+def test_assemble_plus_strand_first_segment_phase_trims_start():
+    exons = [("c1", 11, 16, "+", "0"), ("c1", 1, 6, "+", "1")]
+    assert ce.assemble(exons, GENOME) == "CGTAC" + "GTACGT"
+
+
+def test_assemble_minus_strand_first_segment_is_highest_coordinate():
+    # reading order: (11,16) first, so its phase of 1 trims the first base
+    exons = [("c1", 1, 6, "-", "0"), ("c1", 11, 16, "-", "1")]
+    assert ce.assemble(exons, GENOME) == "CGTACGTACGT"
+
+
+@pytest.mark.parametrize("phase", [".", "0", None])
+def test_assemble_unknown_or_zero_phase_unchanged(phase):
+    plus = [("c1", 1, 6, "+", phase), ("c1", 11, 16, "+", phase)]
+    assert ce.assemble(plus, GENOME) == "ACGTAC" + "GTACGT"
+    minus = [("c1", 1, 6, "-", phase), ("c1", 11, 16, "-", phase)]
+    assert ce.assemble(minus, GENOME) == "ACGTACGTACGT"
