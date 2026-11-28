@@ -100,3 +100,50 @@ def test_ols_recovers_coefficients_and_vif():
     assert v["x1"] > 1e6 or v["x1"] == float("inf")
     v = ig.vifs({"x1": x1, "x2": x2})
     assert 1 <= v["x1"] < 3
+
+
+def test_regression_correlations_summary_and_cli(tmp_path):
+    import random
+
+    import run_integration
+
+    rnd = random.Random(3)
+    ids = [f"H{i}" for i in range(40)] + [V + f"G{i}" for i in range(15)] + [V + "US9"]
+    metrics, te_rows = {}, []
+    for g in ids:
+        cai = rnd.random()
+        metrics[g] = {"cai": cai, "gc3": 0.5 * cai + 0.5 * rnd.random(), "gc": rnd.random(), "cds_length": 300 + rnd.randint(0, 900)}
+    d = tmp_path / "seq"
+    d.mkdir()
+    (d / "gene_gc_content.tsv").write_text(
+        "gene_id\tlength\tgc\tgc3\n" + "".join(f"{g}\t{m['cds_length']}\t{m['gc']}\t{m['gc3']}\n" for g, m in metrics.items())
+    )
+    (d / "gene_cai.tsv").write_text(
+        "gene_id\tsource\tin_reference\tcai\n" + "".join(f"{g}\tx\t0\t{m['cai']}\n" for g, m in metrics.items())
+    )
+    cols = [f"te_{g}" for g in ig.GROUPS]
+    lines = ["gene_id\tgene_name\tgenome\t" + "\t".join(cols)]
+    cpm = ["gene_id\tgene_name\tgenome\tgroup\tribo_mean_cpm\trna_mean_cpm"]
+    for g in ids + ["NOMETRIC"]:
+        m = metrics.get(g, {"cai": 0.5})
+        vals = ["NA" if (g.startswith(V) and k == 0) else f"{m['cai'] * 2 + rnd.random():.4f}" for k in range(5)]
+        lines.append(f"{g}\t{g}\tx\t" + "\t".join(vals))
+        for grp in ig.GROUPS:
+            cpm.append(f"{g}\t{g}\tx\t{grp}\t{rnd.random() * 10 + 1}\t{rnd.random() * 10 + 1}")
+    (tmp_path / "te_matrix.tsv").write_text("\n".join(lines) + "\n")
+    (tmp_path / "te_by_group.tsv").write_text("\n".join(cpm) + "\n")
+    out = tmp_path / "out"
+    assert run_integration.main(["--te-matrix", str(tmp_path / "te_matrix.tsv"), "--codon-dir", str(d), "--outdir", str(out), "--n-boot", "50", "--no-plots"]) == 0
+    summ = ig.read_table(out / "integration_summary.tsv")
+    assert not [r for r in summ if r["value"] == "FAIL"]
+    assert any(r["item"] == "n_excluded_orfs" and r["value"] == "1" for r in summ)
+    corr = ig.read_table(out / "codon_TE_correlations.tsv")
+    hm = next(r for r in corr if r["organism"] == "host" and r["group"] == "hpi8" and r["metric"] == "cai")
+    assert float(hm["rho"]) > 0.5 and hm["n"] == "40"
+    vm = next(r for r in corr if r["organism"] == "HSV-1" and r["group"] == "mock" and r["metric"] == "cai")
+    assert vm["n"] == "0" and vm["rho"] == "NA"
+    assert any(r["term"] == "cai" for r in ig.read_table(out / "regression_results.tsv"))
+    again = tmp_path / "out2"
+    run_integration.main(["--te-matrix", str(tmp_path / "te_matrix.tsv"), "--codon-dir", str(d), "--outdir", str(again), "--n-boot", "50", "--no-plots"])
+    for f in out.iterdir():
+        assert f.read_text() == (again / f.name).read_text()
