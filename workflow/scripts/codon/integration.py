@@ -327,6 +327,61 @@ def regression(rows: list[dict]) -> list[dict]:
     return out
 
 
+MIN_GENES_ORG_MODEL = 30
+
+
+def organism_regression(rows: list[dict], min_n: int = MIN_GENES_ORG_MODEL) -> list[dict]:
+    """Per-organism, per-group RNA-abundance sensitivity for the CAI effect.
+
+    organism_base: log2 TE ~ CAI + GC3 + log10 CDS length.
+    organism_plus_rna: the same plus log2 mean RNA CPM, on genes with RNA CPM > 0.
+    Groups below min_n genes get one row with a "too few" note and no fit.
+    """
+    out: list[dict] = []
+    for org in ("host", "HSV-1"):
+        for grp in GROUPS:
+            sub = _complete(
+                [r for r in rows if r["organism"] == org and r["group"] == grp],
+                ["log2_te", "cai", "gc3", "cds_length"],
+            )
+            rna = [r for r in sub if r["rna_mean_cpm"] is not None and r["rna_mean_cpm"] > 0]
+            for name, data, extra in (
+                ("organism_base", sub, []),
+                ("organism_plus_rna", rna, ["log2_rna_cpm"]),
+            ):
+                key = {"organism": org, "group": grp, "model": name, "n": len(data)}
+                if len(data) < min_n:
+                    none = dict.fromkeys(("coef", "se", "ci_low", "ci_high", "p", "vif", "r2"))
+                    out.append({**key, **none, "term": "cai", "note": f"too few (n={len(data)} < {min_n})"})
+                    continue
+                X = {
+                    "cai": [r["cai"] for r in data],
+                    "gc3": [r["gc3"] for r in data],
+                    "log10_cds_length": [math.log10(r["cds_length"]) for r in data],
+                }
+                if extra:
+                    X["log2_rna_cpm"] = [math.log2(r["rna_mean_cpm"]) for r in data]
+                fit = ols([r["log2_te"] for r in data], X)
+                v = vifs(X)
+                for term in ["intercept"] + list(X):
+                    ci = fit["ci"].get(term, (None, None))
+                    out.append(
+                        {
+                            **key,
+                            "term": term,
+                            "coef": fit["coef"][term],
+                            "se": fit["se"].get(term),
+                            "ci_low": ci[0],
+                            "ci_high": ci[1],
+                            "p": fit["p"].get(term),
+                            "vif": v.get(term),
+                            "r2": fit["r2"],
+                            "note": "",
+                        }
+                    )
+    return out
+
+
 # ------------------------------------------------------------ stratification
 
 

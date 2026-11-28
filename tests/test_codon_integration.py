@@ -147,3 +147,63 @@ def test_regression_correlations_summary_and_cli(tmp_path):
     run_integration.main(["--te-matrix", str(tmp_path / "te_matrix.tsv"), "--codon-dir", str(d), "--outdir", str(again), "--n-boot", "50", "--no-plots"])
     for f in out.iterdir():
         assert f.read_text() == (again / f.name).read_text()
+
+
+def _org_rows(n, org="host", grp="hpi8", zero_rna=0, seed=5):
+    import random
+
+    rnd = random.Random(seed)
+    rows = []
+    for i in range(n):
+        lr = rnd.gauss(3, 1)  # log2 RNA CPM drives both CAI and TE
+        rna = 0.0 if i < zero_rna else 2**lr
+        rows.append(
+            {
+                "gene_id": f"{org}{i}",
+                "organism": org,
+                "group": grp,
+                "cai": 0.1 * lr + rnd.gauss(0, 0.02),
+                "gc3": rnd.random(),
+                "gc": rnd.random(),
+                "cds_length": 300 + rnd.randint(0, 900),
+                "log2_te": 2.0 * lr + rnd.gauss(0, 0.3),
+                "rna_mean_cpm": rna,
+            }
+        )
+    return rows
+
+
+def _cai(res, org, grp, model):
+    return next(
+        r for r in res if r["organism"] == org and r["group"] == grp and r["model"] == model and r["term"] == "cai"
+    )
+
+
+def test_org_rna_covariate_absorbs_cai():
+    res = ig.organism_regression(_org_rows(300))
+    base = _cai(res, "host", "hpi8", "organism_base")
+    rna = _cai(res, "host", "hpi8", "organism_plus_rna")
+    assert abs(base["coef"]) > 5
+    assert abs(rna["coef"]) < 1.5 and rna["p"] > 0.01
+    assert base["n"] == 300 and rna["n"] == 300
+    assert all(rna[k] is not None for k in ("se", "ci_low", "ci_high", "vif", "r2"))
+
+
+def test_org_min_n_rule_reports_too_few():
+    res = ig.organism_regression(_org_rows(29))
+    r = _cai(res, "host", "hpi8", "organism_base")
+    assert r["coef"] is None and "too few" in r["note"]
+    assert "too few" in _cai(res, "host", "hpi8", "organism_plus_rna")["note"]
+    assert _cai(ig.organism_regression(_org_rows(30)), "host", "hpi8", "organism_base")["coef"] is not None
+    # a group with no genes at all is reported too (HSV-1 mock)
+    assert _cai(res, "HSV-1", "mock", "organism_base")["n"] == 0
+
+
+def test_org_rna_positive_filter():
+    res = ig.organism_regression(_org_rows(40, zero_rna=15))
+    assert _cai(res, "host", "hpi8", "organism_base")["n"] == 40
+    assert _cai(res, "host", "hpi8", "organism_plus_rna")["n"] == 25
+    # 25 < 30 after the filter: too few for the RNA model only
+    res = ig.organism_regression(_org_rows(40, zero_rna=11))
+    assert _cai(res, "host", "hpi8", "organism_plus_rna")["n"] == 29
+    assert "too few" in _cai(res, "host", "hpi8", "organism_plus_rna")["note"]

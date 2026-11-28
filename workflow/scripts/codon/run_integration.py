@@ -93,6 +93,7 @@ def main(argv: list[str] | None = None) -> int:
     rows, js = ig.build_integrated(metrics, te, cpm, ig.excluded_ids())
     corr = ig.correlations(rows, a.n_boot, a.seed)
     reg = ig.regression(rows)
+    org_reg = ig.organism_regression(rows)
     strat = ig.stratification(rows)
     tc = ig.timecourse(rows, a.n_boot, a.seed)
     summary = ig.build_summary(rows, te, metrics, js, str(a.te_matrix))
@@ -100,7 +101,11 @@ def main(argv: list[str] | None = None) -> int:
     o = a.outdir
     ig.write_tsv(o / "gene_codon_TE_matrix.tsv", rows, ["gene_id", "gene_name", "organism", "group", "cai", "gc3", "gc", "cds_length", "log2_te", "ribo_mean_cpm", "rna_mean_cpm"])
     ig.write_tsv(o / "codon_TE_correlations.tsv", corr, ["organism", "group", "metric", "n", "rho", "ci_low", "ci_high", "p", "p_adj_bh"])
-    ig.write_tsv(o / "regression_results.tsv", reg, ["group", "model", "term", "n", "coef", "se", "ci_low", "ci_high", "p", "vif", "r2"])
+    ig.write_tsv(
+        o / "regression_results.tsv",
+        [{"organism": "pooled", **r} for r in reg] + org_reg,
+        ["organism", "group", "model", "term", "n", "coef", "se", "ci_low", "ci_high", "p", "vif", "r2", "note"],
+    )
     gcols = ["gene_id", "gene_name", "organism", "group", "log2_te", "cai", "gc3", "gc", "cds_length"]
     ig.write_tsv(o / "high_TE_genes.tsv", strat["high"], gcols)
     ig.write_tsv(o / "low_TE_genes.tsv", strat["low"], gcols)
