@@ -2,7 +2,7 @@
 """Run the codon usage vs translation efficiency integration (ribold#13).
 
 Reads the sequence-based codon metrics and a TE matrix, and writes D1 to D5
-tables and figures into --outdir (normally <workdir>/codon_analysis/integration).
+tables and figures into --outdir (normally <workdir>/results/codon_analysis/integration).
 """
 from __future__ import annotations
 

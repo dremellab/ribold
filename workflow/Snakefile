@@ -60,6 +60,10 @@ include: "rules/qc.smk"
 if RUN_TE:
 
     include: "rules/te.smk"
+# defined only when codon.counts is set
+if RUN_CODON:
+
+    include: "rules/codon.smk"
 
 
 PIPELINE_TARGETS = []
@@ -73,6 +77,10 @@ PIPELINE_TARGETS.append(join(RESULTSDIR, "multiqc", "multiqc_report.html"))
 PIPELINE_TARGETS.append(join(RESULTSDIR, "alignmentqc", "alignment_summary.tsv"))
 if RUN_TE:
     PIPELINE_TARGETS.append(join(RESULTSDIR, "te", "te_by_group.tsv"))
+if RUN_CODON:
+    PIPELINE_TARGETS.append(join(RESULTSDIR, "codon_analysis", "sequence_based", "host_vs_virus_composition.tsv"))
+if RUN_CODON_TE:
+    PIPELINE_TARGETS.append(join(RESULTSDIR, "codon_analysis", "integration", "integration_summary.tsv"))
 
 
 rule all:

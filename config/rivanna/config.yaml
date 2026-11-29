@@ -65,6 +65,8 @@ set-threads:
   bam_idxstats: 1
   alignment_summary: 1
   translation_efficiency: 1
+  codon_sequence_usage: 1
+  codon_te_integration: 1
 
 # threads are repeated under set-resources because _get_threads() reads them there
 set-resources:
@@ -159,4 +161,16 @@ set-resources:
   translation_efficiency:
     threads: 1
     mem_mb: 8192
+    runtime: 30
+
+  # reads hg38 into memory, extracts ~20k CDSs and draws 6 plots; measured 2 min, 9.2 GB peak
+  codon_sequence_usage:
+    threads: 1
+    mem_mb: 16384
+    runtime: 30
+
+  # Spearman bootstrap CIs, regressions and plots on the codon x TE table; measured 2.5 min, 0.3 GB peak
+  codon_te_integration:
+    threads: 1
+    mem_mb: 4096
     runtime: 30

@@ -24,6 +24,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `results/te/te_matrix.tsv` and `results/te/te_pairing.log`. The CPM
   library size is all CDS-assigned reads or host genes only
   (`te.library_size`); TE is NA below `te.min_count`. Off by default.
+- Codon usage analysis (#10, #11, #13): with the new `codon.counts` option
+  pointing at HAROLD's `results/counts/cds_counts_matrix.tsv`, the new
+  `codon_sequence_usage` rule extracts the host and viral CDSs and writes
+  codon counts (all 64 codons), frequencies, RSCU, amino acid composition,
+  GC, GC3, CAI with a reference-set sensitivity check, the host vs virus
+  comparisons (codon usage, CAI/GC/GC3/length tests, and how much of the
+  difference follows amino acid composition vs synonymous choice) and six
+  figures to `results/codon_analysis/sequence_based/`. With `te.rna_counts`
+  also set, the `codon_te_integration` rule relates CAI, GC3, GC and CDS
+  length to TE (correlations, regressions, high/low-TE strata, time
+  course) in `results/codon_analysis/integration/`. Needs exactly one entry
+  in `viruses` and `containers.deeptools`. Off by default.
 
 ### Changed
 
