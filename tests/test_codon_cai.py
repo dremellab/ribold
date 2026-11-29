@@ -1,4 +1,5 @@
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -45,14 +46,22 @@ def test_select_reference_top_n():
     assert cai.select_reference(cpm, 2, exclude={"B"}) == ["A", "C"]
 
 
-HOST_GTF = Path("/project/dremel_lab/workflows/reference_data/fasta_gtf/hg38.gtf")
-HOST_FA = Path("/project/dremel_lab/workflows/reference_data/fasta_gtf/hg38.fa")
-COUNTS = Path("/scratch/cud2td/analysis/GSE59717_BK012101/results/counts/cds_counts_matrix.tsv")
-VIRAL_GTF = Path(
-    "/project/dremel_lab/GitRepos/hsv1-annotation/output/KT899744delRR/KT899744delRR.master.gtf"
+# Real-data inputs; override with RIBOLD_TEST_* environment variables. The tests are
+# skipped when a file is missing.
+def _real(var: str, default: str) -> Path:
+    return Path(os.environ.get(var, default))
+
+
+HOST_GTF = _real("RIBOLD_TEST_HOST_GTF", "/project/dremel_lab/workflows/reference_data/fasta_gtf/hg38.gtf")
+HOST_FA = _real("RIBOLD_TEST_HOST_FA", "/project/dremel_lab/workflows/reference_data/fasta_gtf/hg38.fa")
+COUNTS = _real("RIBOLD_TEST_COUNTS", "/scratch/cud2td/analysis/GSE59717_BK012101/results/counts/cds_counts_matrix.tsv")
+VIRAL_GTF = _real(
+    "RIBOLD_TEST_VIRAL_GTF",
+    "/project/dremel_lab/GitRepos/hsv1-annotation/output/KT899744delRR/KT899744delRR.master.gtf",
 )
-VIRAL_FA = Path(
-    "/project/dremel_lab/GitRepos/hsv1-annotation/sources/KT899744delRR/KT899744delRR.fa"
+VIRAL_FA = _real(
+    "RIBOLD_TEST_VIRAL_FA",
+    "/project/dremel_lab/GitRepos/hsv1-annotation/sources/KT899744delRR/KT899744delRR.fa",
 )
 REAL = [HOST_GTF, HOST_FA, COUNTS, VIRAL_GTF, VIRAL_FA]
 
