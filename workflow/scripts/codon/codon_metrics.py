@@ -19,6 +19,8 @@ SYNONYMOUS: dict[str, list[str]] = defaultdict(list)
 for _c in SENSE:
     SYNONYMOUS[CODON_TABLE[_c]].append(_c)
 SCORABLE_AA = {aa for aa, cs in SYNONYMOUS.items() if len(cs) > 1}
+STOP_CODONS = sorted(c for c, aa in CODON_TABLE.items() if aa == "*")
+AMINO_ACIDS = sorted(set(CODON_TABLE.values()) - {"*"})
 
 
 def read_fasta(path: Path) -> dict[str, str]:
@@ -44,6 +46,27 @@ def count_codons(seq: str) -> Counter:
         if cod in CODON_TABLE and CODON_TABLE[cod] != "*":
             counts[cod] += 1
     return counts
+
+
+def count_stop_codons(seq: str) -> Counter:
+    """Count stop codons in frame (a valid CDS has one, terminal)."""
+    seq = seq.upper()
+    counts: Counter = Counter()
+    for i in range(0, len(seq) - len(seq) % 3, 3):
+        if seq[i : i + 3] in STOP_CODONS:
+            counts[seq[i : i + 3]] += 1
+    return counts
+
+
+def aa_composition(counts: Counter) -> dict[str, float]:
+    """Fraction of sense codons encoding each of the 20 amino acids."""
+    total = sum(counts.values())
+    if not total:
+        return {}
+    by_aa: Counter = Counter()
+    for cod, k in counts.items():
+        by_aa[CODON_TABLE[cod]] += k
+    return {aa: by_aa.get(aa, 0) / total for aa in AMINO_ACIDS}
 
 
 def frequencies(counts: Counter) -> dict[str, float]:
@@ -95,18 +118,28 @@ def main(argv: list[str] | None = None) -> int:
         a.outdir / "gene_codon_frequencies.tsv", "w"
     ) as ff, open(a.outdir / "gene_rscu.tsv", "w") as fr, open(
         a.outdir / "gene_gc_content.tsv", "w"
-    ) as fg:
-        for fh in (fc, ff, fr):
+    ) as fg, open(a.outdir / "gene_amino_acid_composition.tsv", "w") as fa:
+        # counts cover all 64 codons (61 sense, then the 3 stops); frequencies and
+        # RSCU cover the 61 sense codons only
+        fc.write("gene_id\t" + "\t".join(SENSE + STOP_CODONS) + "\n")
+        for fh in (ff, fr):
             fh.write("gene_id\t" + "\t".join(SENSE) + "\n")
-        fg.write("gene_id\tlength\tgc\tgc3\n")
+        fg.write("gene_id\tlength\tgc\tgc3\tlength_codons\n")
+        fa.write("gene_id\t" + "\t".join(AMINO_ACIDS) + "\n")
         for gid in sorted(seqs):
             cnt = count_codons(seqs[gid])
+            stops = count_stop_codons(seqs[gid])
             fq, rs = frequencies(cnt), rscu(cnt)
-            fc.write(gid + "\t" + "\t".join(str(cnt.get(c, 0)) for c in SENSE) + "\n")
-            ff.write(gid + "\t" + "\t".join(fmt(fq.get(c, float("nan"))) for c in SENSE) + "\n")
-            fr.write(gid + "\t" + "\t".join(fmt(rs.get(c, float("nan"))) for c in SENSE) + "\n")
+            comp = aa_composition(cnt)
+            nan = float("nan")
+            fc.write(
+                gid + "\t" + "\t".join(str((cnt + stops).get(c, 0)) for c in SENSE + STOP_CODONS) + "\n"
+            )
+            ff.write(gid + "\t" + "\t".join(fmt(fq.get(c, nan)) for c in SENSE) + "\n")
+            fr.write(gid + "\t" + "\t".join(fmt(rs.get(c, nan)) for c in SENSE) + "\n")
+            fa.write(gid + "\t" + "\t".join(fmt(comp.get(aa, nan)) for aa in AMINO_ACIDS) + "\n")
             gc, gc3 = gc_gc3(seqs[gid])
-            fg.write(f"{gid}\t{len(seqs[gid])}\t{fmt(gc)}\t{fmt(gc3)}\n")
+            fg.write(f"{gid}\t{len(seqs[gid])}\t{fmt(gc)}\t{fmt(gc3)}\t{sum(cnt.values())}\n")
     return 0
 
 
