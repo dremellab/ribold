@@ -261,3 +261,20 @@ def test_plot_stratification_cai(tmp_path):
     assert info["p_text"] == "Mann-Whitney p = 2.5e-07"
     info = ig.plot_stratification_cai(high, low, None, tmp_path / "b2.png")
     assert info["p_text"] == "Mann-Whitney p = NA"
+
+
+def test_quartile_strata_empty_and_tied():
+    assert ig.quartile_strata({})[:2] == ([], [])
+    high, low, q1, q3 = ig.quartile_strata({"a": 1.0, "b": 1.0, "c": 1.0})
+    assert (high, low) == ([], []) and q1 == q3
+
+
+def test_virus_like_host_genes_empty():
+    assert ig.virus_like_host_genes({}) == []
+    assert ig.virus_like_host_genes({"g": {"cai": None, "gc3": 0.5}}) == []
+
+
+def test_num_treats_non_finite_as_missing():
+    for v in ("", "NA", "NaN", "Inf", "-Inf", "inf", None):
+        assert ig._num(v) is None
+    assert ig._num("1.5") == 1.5

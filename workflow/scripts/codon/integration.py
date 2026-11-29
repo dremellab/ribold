@@ -42,7 +42,8 @@ def organism_of(gene_id: str) -> str:
 def _num(v: str | None) -> float | None:
     if v is None or v in ("", "NA", "NaN", "nan"):
         return None
-    return float(v)
+    x = float(v)
+    return x if np.isfinite(x) else None
 
 
 def read_table(path: Path) -> list[dict[str, str]]:
@@ -393,16 +394,22 @@ def organism_regression(rows: list[dict], min_n: int = MIN_GENES_ORG_MODEL) -> l
 
 def quartile_strata(vals: dict[str, float]) -> tuple[list[str], list[str], float, float]:
     """Genes at or above Q3 (high) and at or below Q1 (low) of the values."""
+    if not vals:
+        return [], [], float("nan"), float("nan")
     arr = np.array(list(vals.values()), float)
     q1, q3 = (float(v) for v in np.percentile(arr, [25, 75]))
     high = sorted(g for g, v in vals.items() if v >= q3)
     low = sorted(g for g, v in vals.items() if v <= q1)
+    if q1 >= q3:  # all values tied: no separate high and low groups
+        return [], [], q1, q3
     return high, low, q1, q3
 
 
 def virus_like_host_genes(host: dict[str, dict]) -> list[str]:
     """Host genes with CAI and GC3 both strictly above the host 75th percentile."""
     ok = {g: m for g, m in host.items() if m["cai"] is not None and m["gc3"] is not None}
+    if not ok:
+        return []
     c75 = float(np.percentile([m["cai"] for m in ok.values()], 75))
     g75 = float(np.percentile([m["gc3"] for m in ok.values()], 75))
     return sorted(g for g, m in ok.items() if m["cai"] > c75 and m["gc3"] > g75)
