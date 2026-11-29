@@ -148,7 +148,7 @@ related to TE as well. Needs `containers.deeptools`.
 
 | Key | Meaning |
 |---|---|
-| `counts` | HAROLD `results/counts/cds_counts_matrix.tsv`; the mock CPM picks the CAI reference genes |
+| `counts` | HAROLD (RNA-seq) `results/counts/cds_counts_matrix.tsv`, the same file as `te.rna_counts`; the mock CPM picks the CAI reference genes, so do not use the Ribo-seq counts |
 | `mock_cols` | columns of that matrix to average (default `mock_rep1`, `mock_rep2`) |
 | `n_ref`, `n_ref_large` | host genes in the CAI reference set (default 500) and in the larger set used for the sensitivity check (default 1000) |
 | `virus_prefix` | `gene_id` prefix of the viral CDSs (default `KT899744delRR_`); empty keeps every CDS of the viral GTF |

@@ -96,7 +96,7 @@ te:
 # codon usage of host and virus CDSs (sequence based) and, with te.rna_counts set, codon usage vs TE
 # skipped while counts is ""; needs exactly one entry in viruses (its CDSs come from <virus>.gtf/.fa)
 codon:
-  counts: "" # HAROLD results/counts/cds_counts_matrix.tsv; mock CPM picks the CAI reference genes
+  counts: "" # HAROLD RNA-seq results/counts/cds_counts_matrix.tsv (same as te.rna_counts, not Ribo-seq); mock CPM picks the CAI reference genes
   mock_cols: ["mock_rep1", "mock_rep2"] # columns of that matrix to average
   n_ref: 500 # host genes in the CAI reference set
   n_ref_large: 1000 # larger reference set for the sensitivity check
