@@ -145,6 +145,8 @@ Optional. Leave `counts` empty to skip. Needs exactly one entry in `viruses`; it
 CDSs are read from `<virus>.gtf` and `<virus>.fa` in `fastas_gtfs_dir`, so use
 the quantification annotation. With `te.rna_counts` also set, codon usage is
 related to TE as well. Needs `containers.deeptools`.
+The TE integration currently expects the HSV-1 time course groups `mock`, `hpi2`,
+`hpi4`, `hpi6` and `hpi8`.
 
 | Key | Meaning |
 |---|---|
