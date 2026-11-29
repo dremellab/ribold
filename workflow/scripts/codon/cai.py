@@ -139,6 +139,26 @@ def sensitivity(
     }
 
 
+def write_sensitivity(res: dict, n_small: int, n_large: int, path: Path) -> None:
+    """Write the reference-set sensitivity result as a metric/value table."""
+    rows = [
+        ("reference_n_small", n_small),
+        ("reference_n_large", n_large),
+        ("reference_genes_small", res["n_small"]),
+        ("reference_overlap", res["overlap"]),
+        ("top20_viral_shared", res["top20_shared"]),
+        ("viral_cai_rank_spearman", fmt(res["viral_spearman"])),
+        ("host_cai_rank_spearman", fmt(res["host_spearman"])),
+        ("top20_viral_small", ";".join(res["top20_small"])),
+        ("top20_viral_large", ";".join(res["top20_large"])),
+    ]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w") as fh:
+        fh.write("metric\tvalue\n")
+        for k, v in rows:
+            fh.write(f"{k}\t{v}\n")
+
+
 def _ranks(x: list[float]) -> list[float]:
     order = sorted(range(len(x)), key=lambda i: x[i])
     r = [0.0] * len(x)

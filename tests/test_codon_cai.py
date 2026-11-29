@@ -123,3 +123,13 @@ def test_run_fails_when_counts_ids_do_not_match_gtf(tmp_path):
     f.write_text("gene_id\tm1\nENSG1\t10\nENSG2\t20\n")
     with pytest.raises(ValueError, match="no CAI reference genes"):
         cai.run({"ENSG1.5": "ATGGCC"}, {}, f, ["m1"], 2, tmp_path / "out")
+
+
+def test_write_sensitivity_table(tmp_path):
+    res = {"n_small": 2, "overlap": 2, "top20_shared": 1, "viral_spearman": 0.5, "host_spearman": float("nan"),
+           "top20_small": ["v1", "v2"], "top20_large": ["v2"]}
+    out = tmp_path / "s.tsv"
+    cai.write_sensitivity(res, 2, 4, out)
+    rows = dict(line.split("\t") for line in out.read_text().splitlines()[1:])
+    assert rows["reference_n_large"] == "4" and rows["host_cai_rank_spearman"] == "NA"
+    assert rows["top20_viral_small"] == "v1;v2"
