@@ -1,4 +1,6 @@
 import math
+
+import pytest
 import sys
 from pathlib import Path
 
@@ -38,3 +40,9 @@ def test_gc_gc3():
     gc, gc3 = cm.gc_gc3("GCCATT")
     assert math.isclose(gc, 3 / 6)
     assert math.isclose(gc3, 1 / 2)
+
+
+def test_gc_gc3_excludes_terminal_stop():
+    gc, gc3 = cm.gc_gc3("ATGGCCTGA")
+    assert gc == pytest.approx(4 / 6)
+    assert gc3 == pytest.approx(1.0)  # 2/3 if the stop were counted

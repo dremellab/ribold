@@ -67,9 +67,11 @@ def rscu(counts: Counter) -> dict[str, float]:
 
 
 def gc_gc3(seq: str) -> tuple[float, float]:
-    """GC fraction over all coding bases and GC3 over sense codons' third bases."""
+    """GC fraction and GC3 over the coding sequence, excluding a terminal stop codon."""
     seq = seq.upper()
     seq = seq[: len(seq) - len(seq) % 3]
+    if seq[-3:] in ("TAA", "TAG", "TGA"):
+        seq = seq[:-3]
     if not seq:
         return float("nan"), float("nan")
     gc = sum(b in "GC" for b in seq) / len(seq)
