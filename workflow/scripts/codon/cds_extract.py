@@ -75,6 +75,9 @@ def assemble(exons: list[tuple], genome: dict[str, str]) -> str:
     """
     strand = exons[0][3]
     ordered = sorted(exons, key=lambda e: e[1])
+    missing = {e[0] for e in ordered if e[0] not in genome}
+    if missing:
+        raise ValueError(f"contig(s) in the GTF but not in the FASTA: {sorted(missing)}")
     seq = "".join(genome[e[0]][e[1] - 1 : e[2]] for e in ordered)
     if strand == "-":
         seq = revcomp(seq)
@@ -95,7 +98,8 @@ def validate_cds(seq: str) -> list[str]:
     if len(seq) % 3:
         problems.append("length_not_multiple_of_3")
     codons = [seq[i : i + 3] for i in range(0, len(seq) - len(seq) % 3, 3)]
-    if any(c in STOPS for c in codons[:-1]):
+    inner = codons if len(seq) % 3 else codons[:-1]
+    if any(c in STOPS for c in inner):
         problems.append("internal_stop")
     if not codons:
         problems.append("empty")

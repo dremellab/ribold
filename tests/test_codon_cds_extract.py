@@ -60,6 +60,15 @@ def test_validate_flags_internal_stop_and_length():
     assert ce.validate_cds("ATGAAA") == []  # no terminal stop is allowed
 
 
+def test_validate_checks_last_full_codon_when_length_off():
+    assert ce.validate_cds("ATGAAATAGA") == ["length_not_multiple_of_3", "internal_stop"]
+
+
+def test_assemble_names_missing_contig():
+    with pytest.raises(ValueError, match="chrX"):
+        ce.assemble([("chrX", 1, 6, "+", 0)], {"chr1": "ATGAAA"})
+
+
 def test_invalid_cds_excluded_and_reported(tmp_path):
     g = tmp_path / "a.gtf"
     g.write_text(_gtf(("c1", 1, 15, "+", "BAD", "T1"), ("c1", 1, 9, "+", "OK", "T2")))
