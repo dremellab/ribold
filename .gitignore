@@ -35,3 +35,6 @@ docs/.quarto/
 # local session handoff notes
 HANDOFF.md
 GSE60040.md
+
+# Local planning docs (not part of the repo)
+docs/superpowers/
