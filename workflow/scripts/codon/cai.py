@@ -57,10 +57,23 @@ def read_mean_cpm(counts_tsv: Path, mock_cols: list[str]) -> dict[str, float]:
         idx = [header.index(c) for c in mock_cols]
         rows = [line.rstrip("\n").split("\t") for line in fh if line.strip()]
     totals = [sum(float(r[i]) for r in rows) for i in idx]
+    for c, t in zip(mock_cols, totals):
+        if t == 0:
+            raise ValueError(f"mock column {c} has no counts in {counts_tsv}")
     return {
         r[0]: sum(float(r[i]) / t * 1e6 for i, t in zip(idx, totals)) / len(idx)
         for r in rows
     }
+
+
+def _require_reference(ids: list[str], n: int) -> None:
+    """Fail on an empty reference set and warn when it is smaller than asked."""
+    if not ids:
+        raise ValueError(
+            "no CAI reference genes: counts-matrix gene IDs do not match the GTF gene IDs"
+        )
+    if len(ids) < n:
+        print(f"warning: only {len(ids)} of {n} CAI reference genes found", file=sys.stderr)
 
 
 def run(
@@ -75,6 +88,7 @@ def run(
     outdir.mkdir(parents=True, exist_ok=True)
     cpm = {g: v for g, v in read_mean_cpm(counts, mock_cols).items() if g in host}
     ref_ids = select_reference(cpm, n_ref, exclude=set(virus))
+    _require_reference(ref_ids, n_ref)
     w = build_weights({g: host[g] for g in ref_ids})
     with open(outdir / "codon_reference_weights.tsv", "w") as fh:
         fh.write("codon\tweight\n")
@@ -101,6 +115,7 @@ def sensitivity(
     cpm = {g: v for g, v in read_mean_cpm(counts, mock_cols).items() if g in host}
     small = select_reference(cpm, n_small, set(virus))
     large = select_reference(cpm, n_large, set(virus))
+    _require_reference(small, n_small)
     ws = build_weights({g: host[g] for g in small})
     wl = build_weights({g: host[g] for g in large})
     vs = {g: cai(s, ws) for g, s in virus.items()}
@@ -141,6 +156,8 @@ def _ranks(x: list[float]) -> list[float]:
 def spearman(a: list[float], b: list[float]) -> float:
     ra, rb = _ranks(a), _ranks(b)
     n = len(ra)
+    if n < 2:
+        return float("nan")
     ma, mb = sum(ra) / n, sum(rb) / n
     num = sum((x - ma) * (y - mb) for x, y in zip(ra, rb))
     den = math.sqrt(sum((x - ma) ** 2 for x in ra) * sum((y - mb) ** 2 for y in rb))

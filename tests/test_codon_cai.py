@@ -95,3 +95,22 @@ def test_real_gc3_cai_medians_reported(real_run, capsys):
     with capsys.disabled():
         print("\nmedian GC3 / CAI:", out)
     assert all(0 < v < 1 for pair in out.values() for v in pair)  # sanity only
+
+
+def test_spearman_nan_for_fewer_than_two_values():
+    assert math.isnan(cai.spearman([], []))
+    assert math.isnan(cai.spearman([1.0], [1.0]))
+
+
+def test_read_mean_cpm_rejects_zero_count_column(tmp_path):
+    f = tmp_path / "c.tsv"
+    f.write_text("gene_id\tm1\tm2\nA\t0\t5\nB\t0\t5\n")
+    with pytest.raises(ValueError, match="m1"):
+        cai.read_mean_cpm(f, ["m1", "m2"])
+
+
+def test_run_fails_when_counts_ids_do_not_match_gtf(tmp_path):
+    f = tmp_path / "c.tsv"
+    f.write_text("gene_id\tm1\nENSG1\t10\nENSG2\t20\n")
+    with pytest.raises(ValueError, match="no CAI reference genes"):
+        cai.run({"ENSG1.5": "ATGGCC"}, {}, f, ["m1"], 2, tmp_path / "out")
