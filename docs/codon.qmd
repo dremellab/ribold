@@ -1,0 +1,264 @@
+---
+title: "Codon usage outputs"
+---
+
+Written when `codon.counts` is set (see [Inputs](inputs.qmd)). Everything is under
+`results/codon_analysis/`:
+
+```text
+results/codon_analysis/
+├── sequence_based/     codon usage of host and viral CDSs, from the sequences alone
+│   └── plots/          6 PNG figures
+└── integration/        codon usage vs translation efficiency (needs te.rna_counts)
+```
+
+All tables are tab-separated. Gene IDs are the Ensembl IDs of the host annotation and the
+viral IDs of the quantification GTF (prefix `KT899744delRR_` for the default virus).
+Everything here is exploratory: associations, not causes.
+
+## Terms
+
+| Term | Meaning |
+|---|---|
+| **CDS** | coding sequence: start codon to stop codon of one gene. One CDS per gene is used (the transcript chosen by the extraction step). |
+| **Codon** | three nucleotides. 61 sense codons encode amino acids, 3 stop codons (TAA, TAG, TGA) end the protein. |
+| **Synonymous codons** | codons for the same amino acid (for example GCT, GCC, GCA, GCG all encode alanine). Met (ATG) and Trp (TGG) have only one codon. |
+| **Codon usage** | how often each codon is used in a gene or in a group of genes. |
+| **Codon frequency** | the count of a codon divided by all sense codons in the gene. Adds up to 1 over the 61 sense codons. |
+| **RSCU** | relative synonymous codon usage: a codon's observed count divided by the count expected if all synonymous codons of that amino acid were used equally. 1 means no preference, above 1 preferred, below 1 avoided. It ignores amino acid composition, so it shows codon choice only. |
+| **GC** | fraction of G and C in the CDS (terminal stop codon excluded). |
+| **GC3** | fraction of G and C at the third position of codons. The third position is where most synonymous choice happens, so GC3 is a simple summary of codon bias. |
+| **CAI** | codon adaptation index (0 to 1): how closely a gene's codons match those of a reference set of highly expressed host genes. 1 means every codon is the reference's favourite for its amino acid. |
+| **CPM** | counts per million: counts scaled by library size. |
+| **TE** | translation efficiency: Ribo-seq CPM divided by RNA-seq CPM for a gene (see [Outputs](outputs.qmd)). `log2_te` is its log2. |
+| **hpi** | hours post infection (`hpi2` is 2 h). `mock` is uninfected. |
+| **Spearman rho** | rank correlation between two values, from -1 to 1. |
+| **BH** | Benjamini-Hochberg correction for multiple testing; `p_adj_bh` is the adjusted p-value. |
+| **VIF** | variance inflation factor: how collinear a predictor is with the others in a regression. Above 5 is flagged. |
+| **Rank-biserial** | effect size of a rank-sum test, from -1 to 1. Positive means the first group tends to be larger. |
+
+### How CAI is calculated
+
+1. The reference set is the `n_ref` (default 500) host genes with the highest mean mock
+   CPM in the RNA-seq matrix (`codon.counts`, columns `codon.mock_cols`). Viral genes are
+   never in it.
+2. For each amino acid with more than one codon, a codon's weight is its count in the
+   reference set divided by the count of the most used synonymous codon (0.5 is used for
+   a codon never seen). The favourite codon gets 1. There are 59 weights, since Met and
+   Trp have no choice.
+3. A gene's CAI is the geometric mean of the weights of its codons.
+
+CAI depends on the reference set, which is why it is checked with a larger set
+(`cai_reference_sensitivity.tsv`).
+
+## sequence_based/
+
+### cds_sequences.fasta and cds_validation.tsv
+
+`cds_sequences.fasta` holds the CDS sequence of every valid gene. A CDS is dropped when it
+is not a whole number of codons or has an in-frame stop before its end. Dropped ones are
+listed in `cds_validation.tsv`:
+
+| Column | Meaning |
+|---|---|
+| `gene_id`, `transcript_id` | the gene and the transcript it was taken from |
+| `length` | CDS length in nucleotides |
+| `problems` | `length_not_multiple_of_3` and/or `internal_stop`, comma separated |
+
+### Per-gene tables (one row per valid CDS)
+
+| File | Columns |
+|---|---|
+| `gene_codon_counts.tsv` | `gene_id`, then one count column for each of the 64 codons: the 61 sense codons in alphabetical order, then `TAA`, `TAG`, `TGA` |
+| `gene_codon_frequencies.tsv` | `gene_id`, then the frequency of each of the 61 sense codons (stops excluded) |
+| `gene_rscu.tsv` | `gene_id`, then the RSCU of each of the 61 sense codons. NA for Met and Trp (one codon, no choice) and for amino acids the gene does not use. |
+| `gene_amino_acid_composition.tsv` | `gene_id`, then the fraction of sense codons encoding each of the 20 amino acids (one-letter codes) |
+| `gene_gc_content.tsv` | `gene_id`; `length` (nucleotides); `gc`; `gc3`; `length_codons` (number of sense codons) |
+| `gene_cai.tsv` | `gene_id`; `source` (`host` or `virus`); `in_reference` (1 if the gene is in the CAI reference set); `cai` |
+
+### codon_reference_weights.tsv
+
+| Column | Meaning |
+|---|---|
+| `codon` | one of the 59 codons with a synonymous alternative |
+| `weight` | CAI weight, 1 for the favourite codon of its amino acid |
+
+### cai_reference_sensitivity.tsv
+
+Does the CAI change if the reference set is larger? Table of `metric` and `value`:
+
+| Metric | Meaning |
+|---|---|
+| `reference_n_small`, `reference_n_large` | requested sizes (default 500 and 1000) |
+| `reference_genes_small`, `reference_overlap` | genes found in the small set, and how many of them are also in the large set |
+| `top20_viral_shared` | how many of the 20 highest-CAI viral genes are the same under both sets |
+| `viral_cai_rank_spearman`, `host_cai_rank_spearman` | rank correlation of CAI between the two sets, for viral and for host genes. Close to 1 means the ranking does not depend on the reference size. |
+| `top20_viral_small`, `top20_viral_large` | the 20 genes themselves, separated by `;` |
+
+### host_vs_virus_codon_usage.tsv
+
+All host CDSs pooled against all viral CDSs, one row per sense codon.
+
+| Column | Meaning |
+|---|---|
+| `codon`, `amino_acid` | the codon and its amino acid (one-letter code) |
+| `host_frequency`, `virus_frequency` | pooled codon frequency |
+| `host_rscu`, `virus_rscu` | pooled RSCU |
+| `log2_freq_ratio` | log2(`virus_frequency` / `host_frequency`). Positive: more used in the virus. |
+
+### host_vs_virus_gene_metrics.tsv
+
+Gene-level comparison of host and viral genes, one row per metric (`cai`, `gc`, `gc3`,
+`length_codons`), with a two-sided Mann-Whitney U (Wilcoxon rank-sum) test.
+
+| Column | Meaning |
+|---|---|
+| `metric` | the metric compared |
+| `n_host`, `n_virus` | genes with a value |
+| `median_host`, `median_virus` | medians |
+| `U`, `p`, `p_adj_bh` | test statistic, p-value, and p-value adjusted across the four rows |
+| `rank_biserial` | effect size; positive means host genes tend to have larger values |
+
+### host_vs_virus_composition.tsv
+
+Why do host and virus codon frequencies differ: because they use different amino acids, or
+because they choose different synonymous codons? For each codon,
+log2(virus/host) frequency is split into an amino acid part (the ratio of the amino acid's
+total frequency) and a synonymous part (what is left). Table of `analysis`, `term`, `value`:
+
+| Analysis, term | Meaning |
+|---|---|
+| `log2_ratio_decomposition`, `n_codons` | codons used (61 when all are present in both) |
+| `amino_acid_composition_share` | share of the squared log2 ratios, weighted by codon frequency, due to amino acid composition |
+| `synonymous_choice_share` | share due to synonymous codon choice |
+| `covariance_share` | the cross term (the three shares add up to 1) |
+| `synonymous_log2_ratio_by_third_base`, `n_codons` | codons with a synonymous alternative |
+| `r2_third_base` | share of the synonymous part explained by the codon's third base (A, C, G or T) |
+| `r2_gc_vs_at` | share explained by GC versus AT at the third base alone |
+| `mean_log2_ratio_<base>_ending` | mean synonymous log2 ratio of codons ending in that base. Negative: avoided by the virus. |
+
+### plots/
+
+| File | Shows |
+|---|---|
+| `codon_frequency_host_vs_virus.png` | codon frequency in host against virus, per codon |
+| `rscu_heatmap.png` | RSCU of host and virus for every codon |
+| `synonymous_codon_usage.png` | choice among synonymous codons, per amino acid, host against virus |
+| `cai_distributions.png` | distribution of CAI in host and viral genes |
+| `gc3_vs_cai.png` | GC3 against CAI per gene, host and virus |
+| `codon_usage_pca.png` | PCA of per-gene codon frequencies; each point is a gene |
+
+## integration/
+
+Codon metrics joined to TE for the time course groups `mock`, `hpi2`, `hpi4`, `hpi6`,
+`hpi8`. The viral genes are few (around 200) and HSV-1 has no TE in mock (no viral
+reads), so viral results rest on much smaller numbers than host results.
+
+| File | What it holds |
+|---|---|
+| `gene_codon_TE_matrix.tsv` | one row per gene and group; the input of all analyses |
+| `codon_TE_correlations.tsv` | Spearman correlation of TE with each metric |
+| `regression_results.tsv` | regression models of TE on codon metrics |
+| `high_TE_genes.tsv`, `low_TE_genes.tsv` | viral genes in the top and bottom quarter of TE at hpi8 |
+| `host_virus_like_codon_usage.tsv` | host genes whose codon usage resembles the virus's, with their TE |
+| `stratification_tests.tsv` | rank-sum tests for those two comparisons |
+| `timecourse_codon_TE_analysis.tsv` | how the correlations change over the time course |
+| `integration_summary.tsv` | gene counts, exclusions, checks and caveats |
+| `*.png` | `cai_vs_log2_te`, `gc3_vs_log2_te`, `correlation_timecourse`, `regression_coefficients`, `stratification_cai_hpi8_hsv1` |
+
+### gene_codon_TE_matrix.tsv
+
+| Column | Meaning |
+|---|---|
+| `gene_id`, `gene_name` | gene identifiers |
+| `organism` | `host` or `HSV-1` |
+| `group` | `mock`, `hpi2` ... `hpi8` |
+| `cai`, `gc3`, `gc` | from the sequence-based tables |
+| `cds_length` | CDS length in nucleotides |
+| `log2_te` | log2 TE in that group; NA when the gene had too few reads |
+| `ribo_mean_cpm`, `rna_mean_cpm` | mean Ribo-seq and RNA-seq CPM of the group |
+
+### codon_TE_correlations.tsv
+
+One row per organism, group and metric (`cai`, `gc3`, `gc`, `cds_length`): Spearman
+correlation with `log2_te`.
+
+| Column | Meaning |
+|---|---|
+| `organism`, `group`, `metric` | what was correlated |
+| `n` | genes with both values |
+| `rho` | Spearman correlation |
+| `ci_low`, `ci_high` | 95% bootstrap confidence interval (`codon.n_boot` resamples) |
+| `p`, `p_adj_bh` | p-value and BH-adjusted p-value |
+
+### regression_results.tsv
+
+Linear models of `log2_te`, fitted per group. Predictors: CAI, GC3, log10 CDS length
+(`log10_cds_length`) and, when both organisms are in the data, an HSV-1 indicator
+(`organism_HSV1`). `log2_rna_cpm` is added in the RNA sensitivity models, because CAI
+and TE might both just follow expression level.
+
+| Column | Meaning |
+|---|---|
+| `organism` | `host`, `HSV-1`, or `pooled` (both together) |
+| `group` | time point |
+| `model` | `full` (pooled model); `full_plus_rna_cpm` (adds RNA CPM); `organism_base` and `organism_plus_rna` (per organism, CAI as the focus, without and with RNA CPM); `organism_gc3_base` and `organism_gc3_plus_rna` (same with GC3 as the focus). `cai_only` and `gc3_only` appear only if CAI and GC3 are collinear (VIF above 5). |
+| `term` | model term, including `intercept` |
+| `n` | genes in the fit |
+| `coef`, `se` | coefficient and standard error |
+| `ci_low`, `ci_high`, `p` | 95% confidence interval and p-value |
+| `vif` | variance inflation factor of the term |
+| `r2` | R squared of the model |
+| `note` | for example `too few (n=0 < 30)`: no model was fitted (fewer than 30 genes) |
+
+### high_TE_genes.tsv and low_TE_genes.tsv
+
+Viral genes at or above the 75th (high) or at or below the 25th (low) percentile of
+`log2_te` at hpi8. Columns: `gene_id`, `gene_name`, `organism`, `group`, `log2_te`, `cai`,
+`gc3`, `gc`, `cds_length`.
+
+### host_virus_like_codon_usage.tsv
+
+Host genes with both CAI and GC3 above the host 75th percentile (a rough "virus-like" codon
+usage, since HSV-1 is GC3 rich). Columns: `gene_id`, `gene_name`, `organism`, `cai`,
+`gc3`, `gc`, `cds_length`, then `log2_te_mock` ... `log2_te_hpi8` (NA where there is no TE).
+
+### stratification_tests.tsv
+
+Rank-sum tests between two gene sets, group `a` against group `b`.
+
+| Analysis | `a` against `b` |
+|---|---|
+| `viral_high_vs_low_TE_hpi8` | high-TE against low-TE viral genes, for `cai` and `gc3` |
+| `host_viral_like_vs_other` | virus-like against other host genes, for `log2_te`, per group |
+
+Columns: `analysis`, `group`, `variable`, `n_a`, `n_b`, `median_a`, `median_b`, `U`, `p`,
+`rank_biserial` (positive: `a` larger).
+
+### timecourse_codon_TE_analysis.tsv
+
+For each organism and metric, the correlation with TE at each time point, once on all
+genes with TE at that point (`_all`) and once on the genes with TE at every time point
+(`_common`), which removes changes caused by a different set of genes.
+
+| Column | Meaning |
+|---|---|
+| `organism`, `metric`, `group` | what was correlated |
+| `n_all`, `rho_all` | genes and Spearman correlation at that time point |
+| `n_common`, `rho_common` | the same on the common gene set |
+| `ci_low_common`, `ci_high_common` | bootstrap 95% interval of `rho_common` |
+| `p_common`, `p_adj_bh_common` | p-value and BH-adjusted p-value |
+| `rho_change` | `rho_common` minus `rho_all` |
+
+### integration_summary.tsv
+
+A log of what went into the analysis; columns `step`, `item`, `organism`, `value`, `note`.
+
+| Step | Contents |
+|---|---|
+| `input` | the TE matrix used and how many genes it has per organism, and how many have codon metrics |
+| `excluded` | viral entries left out on purpose, with the reason |
+| `join` | how the TE and codon tables were matched (genes in both, in only one) |
+| `tested` | genes available for each group's tests |
+| `check` | internal consistency checks on those counts |
+| `caveat` | interpretation warnings: not causal, CAI vs expression level, length confounding, no viral TE in mock, few viral genes, how TE was computed |
