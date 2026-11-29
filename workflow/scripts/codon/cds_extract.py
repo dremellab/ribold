@@ -11,23 +11,11 @@ import re
 import sys
 from pathlib import Path
 
+from codon_metrics import read_fasta
+
 COMP = str.maketrans("ACGTNacgtn", "TGCANtgcan")
 STOPS = {"TAA", "TAG", "TGA"}
 ATTR = re.compile(r'(\w+)\s+"([^"]*)"')
-
-
-def read_fasta(path: Path) -> dict[str, str]:
-    seqs: dict[str, list[str]] = {}
-    name = None
-    with open(path) as fh:
-        for line in fh:
-            line = line.strip()
-            if line.startswith(">"):
-                name = line[1:].split()[0]
-                seqs[name] = []
-            elif name is not None and line:
-                seqs[name].append(line.upper())
-    return {k: "".join(v) for k, v in seqs.items()}
 
 
 def revcomp(seq: str) -> str:
