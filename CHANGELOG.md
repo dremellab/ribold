@@ -27,6 +27,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `results/te/te_matrix.tsv` and `results/te/te_pairing.log`. The CPM
   library size is all CDS-assigned reads or host genes only
   (`te.library_size`); TE is NA below `te.min_count`. Off by default.
+- Codon occupancy (#12): the new per-sample `codon_occupancy` rule turns unique
+  genome alignments into P-sites with the riboWaltz offsets, places them in the
+  Module A CDSs and writes in-frame codon counts, per-gene reading-frame counts,
+  and pooled P-, A- and E-site codon occupancy with a pause score to
+  `results/codon_analysis/occupancy/<sample>/`. New optional keys
+  `codon.occupancy_min_gene_reads`, `occupancy_excl_start`, `occupancy_excl_end` and
+  `occupancy_min_frame0`. `footprint_length_distribution.tsv` reports the in-frame share
+  per footprint length, and `run_summary.tsv` flags samples with weak periodicity.
+- Codon occupancy across samples (#12): the new `codon_occupancy_aggregate`
+  rule joins the per-sample tables into `occupancy/aggregate/` and compares
+  each group with `codon.occupancy_reference_group` (default `mock`) within
+  replicate, without pooling replicates: log2 ratios per replicate, the
+  mean and whether replicates agree in direction, replicate concordance, and
+  two A-site plots.
 - Codon usage analysis (#10, #11, #13): with the new `codon.counts` option
   pointing at HAROLD's `results/counts/cds_counts_matrix.tsv`, the new
   `codon_sequence_usage` rule extracts the host and viral CDSs and writes

@@ -67,6 +67,8 @@ set-threads:
   translation_efficiency: 1
   codon_sequence_usage: 1
   codon_te_integration: 1
+  codon_occupancy: 1
+  codon_occupancy_aggregate: 1
 
 # threads are repeated under set-resources because _get_threads() reads them there
 set-resources:
@@ -174,3 +176,15 @@ set-resources:
     threads: 1
     mem_mb: 4096
     runtime: 30
+
+  # per sample: reads the genome BAM once and parses the host GTF; measured 1 to 2 min, 1.4 GB peak
+  codon_occupancy:
+    threads: 1
+    mem_mb: 4096
+    runtime: 15
+
+  # joins the per-sample tables and draws two plots; seconds
+  codon_occupancy_aggregate:
+    threads: 1
+    mem_mb: 4096
+    runtime: 15
