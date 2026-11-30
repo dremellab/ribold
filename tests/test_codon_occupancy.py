@@ -1,0 +1,110 @@
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow" / "scripts" / "codon"))
+
+import codon_occupancy as co  # noqa: E402
+
+M, I, D, N, S = 0, 1, 2, 3, 4
+
+
+def test_psite_forward_and_reverse_simple():
+    cig = [(M, 30)]
+    assert co.psite_position(100, cig, False, 12) == 112
+    # reverse: the 5' end is the right-most base (129), the offset walks left
+    assert co.psite_position(100, cig, True, 12) == 117
+
+
+def test_psite_across_splice_junction():
+    cig = [(M, 10), (N, 500), (M, 20)]  # blocks 100-109 and 610-629
+    assert co.psite_position(100, cig, False, 9) == 109
+    assert co.psite_position(100, cig, False, 10) == 610
+    assert co.psite_position(100, cig, True, 19) == 610
+    assert co.psite_position(100, cig, True, 20) == 109
+
+
+def test_psite_ignores_clips_and_insertions_and_counts_deletions():
+    assert co.psite_position(100, [(S, 3), (M, 10), (I, 2), (M, 10)], False, 11) == 111
+    assert co.psite_position(100, [(M, 5), (D, 2), (M, 10)], False, 6) == 106
+
+
+def test_psite_offset_beyond_read_is_none():
+    assert co.psite_position(100, [(M, 30)], False, 30) is None
+
+
+def test_read_offsets(tmp_path):
+    f = tmp_path / "o.tsv"
+    f.write_text(
+        "length\ttotal_percentage\tcorrected_offset_from_5\nM\n".replace("M\n", "")
+        + "24\t1\t12\n25\t2\t\n26\t3\t12\n30\t4\t13\n40\t1\t14\n"
+    )
+    assert co.read_offsets(f, 25, 35) == {26: 12, 30: 13}
+
+
+def test_cds_model_plus_and_minus_strand_with_introns():
+    exons_plus = [("c", 101, 110, "+", "0"), ("c", 201, 215, "+", "0")]
+    m = co.CdsModel("g", "c", "+", exons_plus, 0)
+    assert m.length == 25
+    assert m.offset(100) == 0 and m.offset(109) == 9 and m.offset(200) == 10 and m.offset(214) == 24
+    assert m.offset(150) is None
+    exons_minus = [("c", 101, 110, "-", "0"), ("c", 201, 215, "-", "0")]
+    mm = co.CdsModel("g", "c", "-", exons_minus, 0)
+    assert mm.offset(214) == 0 and mm.offset(200) == 14 and mm.offset(109) == 15 and mm.offset(100) == 24
+
+
+def test_cds_model_phase_skip():
+    m = co.CdsModel("g", "c", "+", [("c", 101, 112, "+", "2")], 2)
+    assert m.length == 10 and m.offset(100) is None and m.offset(102) == 0
+
+
+def test_index_finds_overlapping_cds_and_respects_strand():
+    models = {
+        "a": co.CdsModel("a", "v", "+", [("v", 1, 300, "+", "0")], 0),
+        "b": co.CdsModel("b", "v", "+", [("v", 101, 200, "+", "0")], 0),
+        "c": co.CdsModel("c", "v", "-", [("v", 1, 300, "-", "0")], 0),
+    }
+    idx = co.Index(models)
+    assert idx.genes_at("v", "+", 150) == {"a", "b"}
+    assert idx.genes_at("v", "+", 250) == {"a"}
+    assert idx.genes_at("v", "-", 150) == {"c"}
+    assert idx.genes_at("v", "+", 300) == set() and idx.genes_at("x", "+", 5) == set()
+
+
+def test_assign_counts_frames_and_ambiguity():
+    models = {
+        "a": co.CdsModel("a", "v", "+", [("v", 1, 30, "+", "0")], 0),
+        "b": co.CdsModel("b", "v", "+", [("v", 4, 33, "+", "0")], 0),  # same frame as a, shifted by 3
+    }
+    idx = co.Index(models)
+    sites = {("v", "+", 6): 5, ("v", "+", 7): 2}  # 0-based: offset 6 in a (frame 0), 3 in b (frame 0); 7 is frame 1 in both
+    frames, codons, ambiguous = co.assign(sites, models, idx)
+    assert frames["a"] == [5, 2, 0] and frames["b"] == [5, 2, 0]
+    assert codons["a"][2] == 5 and codons["b"][1] == 5
+    assert ambiguous == 5
+
+
+def test_occupancy_relative_density_and_sites():
+    # 20 codons: GCT x19 then AAA; counts: 1 on every GCT, 21 on the AAA codon at index 19
+    seq = "GCT" * 19 + "AAA"
+    c = np.ones(20)
+    c[19] = 21
+    res = co.occupancy({"g": seq}, {"g": c}, {"g"}, "P", min_reads=10, excl_start=0, excl_end=0)
+    mean = c.mean()
+    assert res["AAA"]["occupancy"] == pytest.approx(21 / mean)
+    assert res["GCT"]["occupancy"] == pytest.approx(1 / mean)
+    # A site: the count at codon j is the P-site count at j - 1, so the high count shows one codon later
+    ra = co.occupancy({"g": seq}, {"g": c}, {"g"}, "A", min_reads=10, excl_start=0, excl_end=0)
+    assert "AAA" in ra and ra["AAA"]["occupancy"] == pytest.approx(1 / (c[:19].sum() / 20))
+
+
+def test_occupancy_skips_genes_below_threshold_and_pause_score():
+    seq = "GCT" * 10 + "GCC" * 10
+    c = np.array([1.0] * 10 + [3.0] * 10)
+    assert co.occupancy({"g": seq}, {"g": c}, {"g"}, "P", min_reads=1000, excl_start=0, excl_end=0) == {}
+    res = co.occupancy({"g": seq}, {"g": c}, {"g"}, "P", min_reads=10, excl_start=0, excl_end=0)
+    # GCC is three times GCT: log2(1.5 / mean(0.5, 1.5)) = log2(1.5)
+    assert res["GCC"]["pause_score"] == pytest.approx(np.log2(1.5))
+    assert res["GCT"]["pause_score"] == pytest.approx(np.log2(0.5))
