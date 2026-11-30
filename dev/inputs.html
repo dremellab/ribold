@@ -567,14 +567,18 @@ ctrl_2  ctrl    /path/ctrl_2_R1.fastq.gz    /path/ctrl_2_R2.fastq.gz</code></pre
 <td>in-frame P-sites a gene needs to enter the codon occupancy (default 100)</td>
 </tr>
 <tr class="odd">
+<td><code>supply</code></td>
+<td>optional TSV with columns <code>codon</code> and <code>supply</code> used as the codon supply in <code>demand/</code> (for example tRNA gene copy numbers); empty uses the host demand of the reference group</td>
+</tr>
+<tr class="even">
 <td><code>occupancy_reference_group</code></td>
 <td>group the others are compared with, within replicate, in <code>occupancy/aggregate/</code>, and whose host pause scores define the slowness score in <code>occupancy/te/</code> (default <code>mock</code>)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>occupancy_min_frame0</code></td>
 <td>in-frame P-site share below which a sample is flagged <code>weak_periodicity</code> in <code>run_summary.tsv</code> (default 0.6)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>occupancy_excl_start</code>, <code>occupancy_excl_end</code></td>
 <td>codons skipped after the start codon (default 10) and before the end of the CDS (default 5)</td>
 </tr>
