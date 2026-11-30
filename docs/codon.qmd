@@ -36,6 +36,9 @@ Everything here is exploratory: associations, not causes.
 | **A-site, E-site** | the codon decoded next (A, aminoacyl-tRNA) and the codon just left (E, exit). In the tables they are the codon after and the codon before the P-site codon. |
 | **Reading frame** | which of the three positions of a codon the P-site falls on. Real translation puts most P-sites on the first position (frame 0). |
 | **Occupancy** | how many footprints sit on a codon, relative to the gene's average. Above 1 means ribosomes spend more time there, or the codon is more covered. |
+| **Pause score** | log2 of a codon's occupancy over the mean occupancy of its synonymous codons; positive means ribosomes dwell longer there than on its synonyms. It does not depend on amino acid composition. |
+| **Slowness score** | per gene, the mean A-site pause score of its codons (host scale). Higher means the gene is rich in codons that are slow at the A site. |
+| **Partial Spearman** | Spearman correlation of two values after removing the effect of a third (here CAI), to see whether a link remains. |
 | **hpi** | hours post infection (`hpi2` is 2 h). `mock` is uninfected. |
 | **Spearman rho** | rank correlation between two values, from -1 to 1. |
 | **BH** | Benjamini-Hochberg correction for multiple testing; `p_adj_bh` is the adjusted p-value. |
@@ -257,6 +260,25 @@ same replicate. The replicate is the number in a `_rep<N>` sample name suffix.
 Read a change as real only where `same_direction` is TRUE and the replicates agree in size, and
 prefer the A site. Late time points have fewer host genes above `occupancy_min_gene_reads`
 (about 500 at hpi8 against about 5,800 in mock), so their ratios are noisier.
+
+### occupancy/te/
+
+Only with `te.rna_counts` set. Asks whether the codons that are slow at the A site are also
+related to CAI and TE.
+
+| File | What it holds |
+|---|---|
+| `occupancy_vs_cai_weight.tsv` | per sample and organism: Spearman correlation of the A-site occupancy and pause score of the codons with their host CAI weight (`n_codons`, `spearman`, `p_value`) |
+| `gene_slowness_scores.tsv` | per gene: `slowness`, the mean A-site pause score of its codons, using the host pause scores of the reference group for host and viral genes alike; `n_codons_scored` |
+| `slowness_vs_te_cai.tsv` | per organism and group: Spearman of slowness with CAI and with log2 TE, and the partial Spearman with log2 TE after removing the effect of CAI. `circular` is TRUE for the reference group, whose Ribo-seq reads feed both the pause scores and TE. |
+| `a_site_occupancy_vs_cai_weight.png`, `slowness_vs_log2_te.png` | the corresponding scatter plots (host) |
+
+What it showed for the GSE60040 time course: codon-level A-site occupancy is not related to the
+CAI weight (rho 0.0 to 0.13, not significant), and the host slowness score has almost no
+relation to TE (rho within 0.03). For the viral genes a higher slowness goes with lower TE
+(rho -0.38 at hpi4 to hpi8, about -0.26 after removing CAI, n 150 to 190) and with lower CAI
+(rho -0.44). This is a correlation of codon content, not a measured elongation rate for the
+viral genes, and the pause scale is the host's.
 
 ## integration/
 

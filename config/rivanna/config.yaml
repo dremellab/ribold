@@ -69,6 +69,7 @@ set-threads:
   codon_te_integration: 1
   codon_occupancy: 1
   codon_occupancy_aggregate: 1
+  codon_occupancy_te: 1
 
 # threads are repeated under set-resources because _get_threads() reads them there
 set-resources:
@@ -187,4 +188,10 @@ set-resources:
   codon_occupancy_aggregate:
     threads: 1
     mem_mb: 4096
+    runtime: 15
+
+  # reads the codon x gene count table and the TE matrix and draws two plots; seconds to a minute
+  codon_occupancy_te:
+    threads: 1
+    mem_mb: 8192
     runtime: 15

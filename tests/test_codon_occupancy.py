@@ -195,3 +195,21 @@ def test_aggregate_compares_within_replicate(tmp_path):
     assert float(body["GCT"]["log2_ratio_rep2"]) == pytest.approx(1.0)
     assert body["GCT"]["same_direction"] == "True" and float(body["GCC"]["mean_log2_ratio"]) == pytest.approx(0.0)
     assert (out / "replicate_concordance.tsv").exists() and (out / "occupancy_by_sample.tsv").exists()
+
+
+def test_occupancy_te_slowness_and_partial(tmp_path):
+    te = __import__("codon_occupancy_te")
+    pause = {"GCT": 1.0, "GCC": -1.0}
+    f = tmp_path / "c.tsv"
+    f.write_text("gene_id\tGCT\tGCC\ng1\t3\t1\ng2\t0\t0\n")
+    s = te.slowness(f, pause)
+    assert s["g1"] == (pytest.approx((3 - 1) / 4), 4) and "g2" not in s
+    rho, _ = te.spearman([1, 2, 3, 4, 5, 6], [2, 4, 6, 8, 10, 12])
+    assert rho == pytest.approx(1.0)
+    # x and y are both driven by z; once z is removed they are unrelated
+    rng = np.random.default_rng(1)
+    z = rng.normal(size=300)
+    x = z + rng.normal(scale=0.3, size=300)
+    y = z + rng.normal(scale=0.3, size=300)
+    assert te.spearman(list(x), list(y))[0] > 0.8
+    assert abs(te.partial_spearman(list(x), list(y), list(z))[0]) < 0.2

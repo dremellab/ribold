@@ -21,6 +21,13 @@ CODON_OCC_AGG_FILES = [
     "a_site_replicate_scatter.png",
     "a_site_log2fc_heatmap.png",
 ]
+CODON_OCC_TE_FILES = [
+    "occupancy_vs_cai_weight.tsv",
+    "gene_slowness_scores.tsv",
+    "slowness_vs_te_cai.tsv",
+    "a_site_occupancy_vs_cai_weight.png",
+    "slowness_vs_log2_te.png",
+]
 CODON_SEQ_PLOTS = [
     "codon_frequency_host_vs_virus",
     "rscu_heatmap",
@@ -224,3 +231,41 @@ rule codon_occupancy_aggregate:
             --reference-group {params.reference} \
             --outdir {params.outdir}
         """
+
+
+if RUN_CODON_TE:
+    # A-site occupancy against CAI weights, and a per-gene slowness score against CAI and TE
+
+    rule codon_occupancy_te:
+        input:
+            by_sample=join(CODON_OCC_DIR, "aggregate", "occupancy_by_sample.tsv"),
+            weights=join(CODON_SEQ_DIR, "codon_reference_weights.tsv"),
+            counts=join(CODON_SEQ_DIR, "gene_codon_counts.tsv"),
+            te=join(CODON_INT_DIR, "gene_codon_TE_matrix.tsv"),
+        output:
+            files=expand(join(CODON_OCC_DIR, "te", "{name}"), name=CODON_OCC_TE_FILES),
+        params:
+            script=join(SCRIPTS_DIR, "codon", "codon_occupancy_te.py"),
+            codon_dir=CODON_SEQ_DIR,
+            reference=config["codon"].get("occupancy_reference_group", "mock"),
+            outdir=join(CODON_OCC_DIR, "te"),
+        threads: _get_threads("codon_occupancy_te", profile_config)
+        resources:
+            runtime=lambda wildcards, attempt: _get_runtime_with_retries("codon_occupancy_te", profile_config, attempt),
+        # numpy, scipy, matplotlib
+        container:
+            config["containers"]["deeptools"]
+        log:
+            join(_logdir("codon_occupancy_te"), "codon_occupancy_te.log")
+        shell:
+            r"""
+            set -exo pipefail
+            mkdir -p $(dirname {log})
+            exec > >(tee -a {log}) 2>&1
+            python3 -E {params.script} \
+                --by-sample {input.by_sample} \
+                --codon-dir {params.codon_dir} \
+                --te-matrix {input.te} \
+                --reference-group {params.reference} \
+                --outdir {params.outdir}
+            """
