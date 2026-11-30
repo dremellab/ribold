@@ -35,6 +35,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `codon.occupancy_min_gene_reads`, `occupancy_excl_start`, `occupancy_excl_end` and
   `occupancy_min_frame0`. `footprint_length_distribution.tsv` reports the in-frame share
   per footprint length, and `run_summary.tsv` flags samples with weak periodicity.
+- Expression-weighted codon demand (#5): with `te.rna_counts` set, the new
+  `codon_demand` rule writes `results/codon_analysis/demand/`: codon demand
+  per group weighted by RNA-seq and by Ribo-seq CPM (host, virus, combined),
+  the viral share of demand, demand against a supply proxy (the host demand of
+  the reference group, or `codon.supply`), and the link of the ratios to A-site
+  occupancy and pause scores. No tRNA measurements are used. New optional key
+  `codon.supply`.
 - A-site occupancy vs CAI and TE (#12): with `te.rna_counts` set, the new
   `codon_occupancy_te` rule writes `occupancy/te/`: codon-level correlation of
   A-site occupancy with CAI weights, a per-gene slowness score (mean A-site pause
