@@ -86,6 +86,7 @@ if RUN_CODON:
 if RUN_CODON_TE:
     PIPELINE_TARGETS.append(join(RESULTSDIR, "codon_analysis", "occupancy", "te", "slowness_vs_te_cai.tsv"))
     PIPELINE_TARGETS.append(join(RESULTSDIR, "codon_analysis", "demand", "codon_supply_demand_ratios.tsv"))
+    PIPELINE_TARGETS.append(join(RESULTSDIR, "codon_analysis", "demand", "weighted_sequence_metrics.tsv"))
 if RUN_CODON_TE:
     PIPELINE_TARGETS.append(join(RESULTSDIR, "codon_analysis", "integration", "integration_summary.tsv"))
 
