@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Codon usage outputs – RIBOLD</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-44f7b187718e43abfea0560aa82c1a71.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">RIBOLD</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./usage.html"> 
+<span class="menu-text">Usage</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./inputs.html"> 
+<span class="menu-text">Inputs</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./outputs.html"> 
+<span class="menu-text">Outputs</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="./codon.html" aria-current="page"> 
+<span class="menu-text">Codon usage outputs</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./prereq.html"> 
+<span class="menu-text">Prerequisites</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./help.html"> 
+<span class="menu-text">Help</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-version-dev" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Version: dev</span>
+    </a>
+    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="nav-menu-version-dev">    
+        <li>
+    <a class="dropdown-item" href="https://dremellab.github.io/ribold/dev/index.html">
+ <span class="dropdown-text">dev (current)</span></a>
+  </li>  
+    </ul>
+  </li>
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#terms" id="toc-terms" class="nav-link active" data-scroll-target="#terms">Terms</a>
+  <ul class="collapse">
+  <li><a href="#how-cai-is-calculated" id="toc-how-cai-is-calculated" class="nav-link" data-scroll-target="#how-cai-is-calculated">How CAI is calculated</a></li>
+  </ul></li>
+  <li><a href="#sequence_based" id="toc-sequence_based" class="nav-link" data-scroll-target="#sequence_based">sequence_based/</a>
+  <ul class="collapse">
+  <li><a href="#cds_sequences.fasta-and-cds_validation.tsv" id="toc-cds_sequences.fasta-and-cds_validation.tsv" class="nav-link" data-scroll-target="#cds_sequences.fasta-and-cds_validation.tsv">cds_sequences.fasta and cds_validation.tsv</a></li>
+  <li><a href="#per-gene-tables-one-row-per-valid-cds" id="toc-per-gene-tables-one-row-per-valid-cds" class="nav-link" data-scroll-target="#per-gene-tables-one-row-per-valid-cds">Per-gene tables (one row per valid CDS)</a></li>
+  <li><a href="#codon_reference_weights.tsv" id="toc-codon_reference_weights.tsv" class="nav-link" data-scroll-target="#codon_reference_weights.tsv">codon_reference_weights.tsv</a></li>
+  <li><a href="#cai_reference_sensitivity.tsv" id="toc-cai_reference_sensitivity.tsv" class="nav-link" data-scroll-target="#cai_reference_sensitivity.tsv">cai_reference_sensitivity.tsv</a></li>
+  <li><a href="#host_vs_virus_codon_usage.tsv" id="toc-host_vs_virus_codon_usage.tsv" class="nav-link" data-scroll-target="#host_vs_virus_codon_usage.tsv">host_vs_virus_codon_usage.tsv</a></li>
+  <li><a href="#host_vs_virus_gene_metrics.tsv" id="toc-host_vs_virus_gene_metrics.tsv" class="nav-link" data-scroll-target="#host_vs_virus_gene_metrics.tsv">host_vs_virus_gene_metrics.tsv</a></li>
+  <li><a href="#host_vs_virus_composition.tsv" id="toc-host_vs_virus_composition.tsv" class="nav-link" data-scroll-target="#host_vs_virus_composition.tsv">host_vs_virus_composition.tsv</a></li>
+  <li><a href="#plots" id="toc-plots" class="nav-link" data-scroll-target="#plots">plots/</a></li>
+  </ul></li>
+  <li><a href="#integration" id="toc-integration" class="nav-link" data-scroll-target="#integration">integration/</a>
+  <ul class="collapse">
+  <li><a href="#gene_codon_te_matrix.tsv" id="toc-gene_codon_te_matrix.tsv" class="nav-link" data-scroll-target="#gene_codon_te_matrix.tsv">gene_codon_TE_matrix.tsv</a></li>
+  <li><a href="#codon_te_correlations.tsv" id="toc-codon_te_correlations.tsv" class="nav-link" data-scroll-target="#codon_te_correlations.tsv">codon_TE_correlations.tsv</a></li>
+  <li><a href="#regression_results.tsv" id="toc-regression_results.tsv" class="nav-link" data-scroll-target="#regression_results.tsv">regression_results.tsv</a></li>
+  <li><a href="#high_te_genes.tsv-and-low_te_genes.tsv" id="toc-high_te_genes.tsv-and-low_te_genes.tsv" class="nav-link" data-scroll-target="#high_te_genes.tsv-and-low_te_genes.tsv">high_TE_genes.tsv and low_TE_genes.tsv</a></li>
+  <li><a href="#host_virus_like_codon_usage.tsv" id="toc-host_virus_like_codon_usage.tsv" class="nav-link" data-scroll-target="#host_virus_like_codon_usage.tsv">host_virus_like_codon_usage.tsv</a></li>
+  <li><a href="#stratification_tests.tsv" id="toc-stratification_tests.tsv" class="nav-link" data-scroll-target="#stratification_tests.tsv">stratification_tests.tsv</a></li>
+  <li><a href="#timecourse_codon_te_analysis.tsv" id="toc-timecourse_codon_te_analysis.tsv" class="nav-link" data-scroll-target="#timecourse_codon_te_analysis.tsv">timecourse_codon_TE_analysis.tsv</a></li>
+  <li><a href="#integration_summary.tsv" id="toc-integration_summary.tsv" class="nav-link" data-scroll-target="#integration_summary.tsv">integration_summary.tsv</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Codon usage outputs</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Written when <code>codon.counts</code> is set (see <a href="./inputs.html">Inputs</a>). Everything is under <code>results/codon_analysis/</code>:</p>
+<pre class="text"><code>results/codon_analysis/
+├── sequence_based/     codon usage of host and viral CDSs, from the sequences alone
+│   └── plots/          6 PNG figures
+└── integration/        codon usage vs translation efficiency (needs te.rna_counts)</code></pre>
+<p>All tables are tab-separated. Gene IDs are the Ensembl IDs of the host annotation and the viral IDs of the quantification GTF (prefix <code>KT899744delRR_</code> for the default virus). Everything here is exploratory: associations, not causes.</p>
+<section id="terms" class="level2">
+<h2 class="anchored" data-anchor-id="terms">Terms</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>CDS</strong></td>
+<td>coding sequence: start codon to stop codon of one gene. One CDS per gene is used (the transcript chosen by the extraction step).</td>
+</tr>
+<tr class="even">
+<td><strong>Codon</strong></td>
+<td>three nucleotides. 61 sense codons encode amino acids, 3 stop codons (TAA, TAG, TGA) end the protein.</td>
+</tr>
+<tr class="odd">
+<td><strong>Synonymous codons</strong></td>
+<td>codons for the same amino acid (for example GCT, GCC, GCA, GCG all encode alanine). Met (ATG) and Trp (TGG) have only one codon.</td>
+</tr>
+<tr class="even">
+<td><strong>Codon usage</strong></td>
+<td>how often each codon is used in a gene or in a group of genes.</td>
+</tr>
+<tr class="odd">
+<td><strong>Codon frequency</strong></td>
+<td>the count of a codon divided by all sense codons in the gene. Adds up to 1 over the 61 sense codons.</td>
+</tr>
+<tr class="even">
+<td><strong>RSCU</strong></td>
+<td>relative synonymous codon usage: a codon’s observed count divided by the count expected if all synonymous codons of that amino acid were used equally. 1 means no preference, above 1 preferred, below 1 avoided. It ignores amino acid composition, so it shows codon choice only.</td>
+</tr>
+<tr class="odd">
+<td><strong>GC</strong></td>
+<td>fraction of G and C in the CDS (terminal stop codon excluded).</td>
+</tr>
+<tr class="even">
+<td><strong>GC3</strong></td>
+<td>fraction of G and C at the third position of codons. The third position is where most synonymous choice happens, so GC3 is a simple summary of codon bias.</td>
+</tr>
+<tr class="odd">
+<td><strong>CAI</strong></td>
+<td>codon adaptation index (0 to 1): how closely a gene’s codons match those of a reference set of highly expressed host genes. 1 means every codon is the reference’s favourite for its amino acid.</td>
+</tr>
+<tr class="even">
+<td><strong>CPM</strong></td>
+<td>counts per million: counts scaled by library size.</td>
+</tr>
+<tr class="odd">
+<td><strong>TE</strong></td>
+<td>translation efficiency: Ribo-seq CPM divided by RNA-seq CPM for a gene (see <a href="./outputs.html">Outputs</a>). <code>log2_te</code> is its log2.</td>
+</tr>
+<tr class="even">
+<td><strong>hpi</strong></td>
+<td>hours post infection (<code>hpi2</code> is 2 h). <code>mock</code> is uninfected.</td>
+</tr>
+<tr class="odd">
+<td><strong>Spearman rho</strong></td>
+<td>rank correlation between two values, from -1 to 1.</td>
+</tr>
+<tr class="even">
+<td><strong>BH</strong></td>
+<td>Benjamini-Hochberg correction for multiple testing; <code>p_adj_bh</code> is the adjusted p-value.</td>
+</tr>
+<tr class="odd">
+<td><strong>VIF</strong></td>
+<td>variance inflation factor: how collinear a predictor is with the others in a regression. Above 5 is flagged.</td>
+</tr>
+<tr class="even">
+<td><strong>Rank-biserial</strong></td>
+<td>effect size of a rank-sum test, from -1 to 1. Positive means the first group tends to be larger.</td>
+</tr>
+</tbody>
+</table>
+<section id="how-cai-is-calculated" class="level3">
+<h3 class="anchored" data-anchor-id="how-cai-is-calculated">How CAI is calculated</h3>
+<ol type="1">
+<li>The reference set is the <code>n_ref</code> (default 500) host genes with the highest mean mock CPM in the RNA-seq matrix (<code>codon.counts</code>, columns <code>codon.mock_cols</code>). Viral genes are never in it.</li>
+<li>For each amino acid with more than one codon, a codon’s weight is its count in the reference set divided by the count of the most used synonymous codon (0.5 is used for a codon never seen). The favourite codon gets 1. There are 59 weights, since Met and Trp have no choice.</li>
+<li>A gene’s CAI is the geometric mean of the weights of its codons.</li>
+</ol>
+<p>CAI depends on the reference set, which is why it is checked with a larger set (<code>cai_reference_sensitivity.tsv</code>).</p>
+</section>
+</section>
+<section id="sequence_based" class="level2">
+<h2 class="anchored" data-anchor-id="sequence_based">sequence_based/</h2>
+<section id="cds_sequences.fasta-and-cds_validation.tsv" class="level3">
+<h3 class="anchored" data-anchor-id="cds_sequences.fasta-and-cds_validation.tsv">cds_sequences.fasta and cds_validation.tsv</h3>
+<p><code>cds_sequences.fasta</code> holds the CDS sequence of every valid gene. A CDS is dropped when it is not a whole number of codons or has an in-frame stop before its end. Dropped ones are listed in <code>cds_validation.tsv</code>:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>gene_id</code>, <code>transcript_id</code></td>
+<td>the gene and the transcript it was taken from</td>
+</tr>
+<tr class="even">
+<td><code>length</code></td>
+<td>CDS length in nucleotides</td>
+</tr>
+<tr class="odd">
+<td><code>problems</code></td>
+<td><code>length_not_multiple_of_3</code> and/or <code>internal_stop</code>, comma separated</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="per-gene-tables-one-row-per-valid-cds" class="level3">
+<h3 class="anchored" data-anchor-id="per-gene-tables-one-row-per-valid-cds">Per-gene tables (one row per valid CDS)</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>Columns</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>gene_codon_counts.tsv</code></td>
+<td><code>gene_id</code>, then one count column for each of the 64 codons: the 61 sense codons in alphabetical order, then <code>TAA</code>, <code>TAG</code>, <code>TGA</code></td>
+</tr>
+<tr class="even">
+<td><code>gene_codon_frequencies.tsv</code></td>
+<td><code>gene_id</code>, then the frequency of each of the 61 sense codons (stops excluded)</td>
+</tr>
+<tr class="odd">
+<td><code>gene_rscu.tsv</code></td>
+<td><code>gene_id</code>, then the RSCU of each of the 61 sense codons. NA for Met and Trp (one codon, no choice) and for amino acids the gene does not use.</td>
+</tr>
+<tr class="even">
+<td><code>gene_amino_acid_composition.tsv</code></td>
+<td><code>gene_id</code>, then the fraction of sense codons encoding each of the 20 amino acids (one-letter codes)</td>
+</tr>
+<tr class="odd">
+<td><code>gene_gc_content.tsv</code></td>
+<td><code>gene_id</code>; <code>length</code> (nucleotides); <code>gc</code>; <code>gc3</code>; <code>length_codons</code> (number of sense codons)</td>
+</tr>
+<tr class="even">
+<td><code>gene_cai.tsv</code></td>
+<td><code>gene_id</code>; <code>source</code> (<code>host</code> or <code>virus</code>); <code>in_reference</code> (1 if the gene is in the CAI reference set); <code>cai</code></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="codon_reference_weights.tsv" class="level3">
+<h3 class="anchored" data-anchor-id="codon_reference_weights.tsv">codon_reference_weights.tsv</h3>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>codon</code></td>
+<td>one of the 59 codons with a synonymous alternative</td>
+</tr>
+<tr class="even">
+<td><code>weight</code></td>
+<td>CAI weight, 1 for the favourite codon of its amino acid</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="cai_reference_sensitivity.tsv" class="level3">
+<h3 class="anchored" data-anchor-id="cai_reference_sensitivity.tsv">cai_reference_sensitivity.tsv</h3>
+<p>Does the CAI change if the reference set is larger? Table of <code>metric</code> and <code>value</code>:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Metric</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>reference_n_small</code>, <code>reference_n_large</code></td>
+<td>requested sizes (default 500 and 1000)</td>
+</tr>
+<tr class="even">
+<td><code>reference_genes_small</code>, <code>reference_overlap</code></td>
+<td>genes found in the small set, and how many of them are also in the large set</td>
+</tr>
+<tr class="odd">
+<td><code>top20_viral_shared</code></td>
+<td>how many of the 20 highest-CAI viral genes are the same under both sets</td>
+</tr>
+<tr class="even">
+<td><code>viral_cai_rank_spearman</code>, <code>host_cai_rank_spearman</code></td>
+<td>rank correlation of CAI between the two sets, for viral and for host genes. Close to 1 means the ranking does not depend on the reference size.</td>
+</tr>
+<tr class="odd">
+<td><code>top20_viral_small</code>, <code>top20_viral_large</code></td>
+<td>the 20 genes themselves, separated by <code>;</code></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="host_vs_virus_codon_usage.tsv" class="level3">
+<h3 class="anchored" data-anchor-id="host_vs_virus_codon_usage.tsv">host_vs_virus_codon_usage.tsv</h3>
+<p>All host CDSs pooled against all viral CDSs, one row per sense codon.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>codon</code>, <code>amino_acid</code></td>
+<td>the codon and its amino acid (one-letter code)</td>
+</tr>
+<tr class="even">
+<td><code>host_frequency</code>, <code>virus_frequency</code></td>
+<td>pooled codon frequency</td>
+</tr>
+<tr class="odd">
+<td><code>host_rscu</code>, <code>virus_rscu</code></td>
+<td>pooled RSCU</td>
+</tr>
+<tr class="even">
+<td><code>log2_freq_ratio</code></td>
+<td>log2(<code>virus_frequency</code> / <code>host_frequency</code>). Positive: more used in the virus.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="host_vs_virus_gene_metrics.tsv" class="level3">
+<h3 class="anchored" data-anchor-id="host_vs_virus_gene_metrics.tsv">host_vs_virus_gene_metrics.tsv</h3>
+<p>Gene-level comparison of host and viral genes, one row per metric (<code>cai</code>, <code>gc</code>, <code>gc3</code>, <code>length_codons</code>), with a two-sided Mann-Whitney U (Wilcoxon rank-sum) test.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>metric</code></td>
+<td>the metric compared</td>
+</tr>
+<tr class="even">
+<td><code>n_host</code>, <code>n_virus</code></td>
+<td>genes with a value</td>
+</tr>
+<tr class="odd">
+<td><code>median_host</code>, <code>median_virus</code></td>
+<td>medians</td>
+</tr>
+<tr class="even">
+<td><code>U</code>, <code>p</code>, <code>p_adj_bh</code></td>
+<td>test statistic, p-value, and p-value adjusted across the four rows</td>
+</tr>
+<tr class="odd">
+<td><code>rank_biserial</code></td>
+<td>effect size; positive means host genes tend to have larger values</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="host_vs_virus_composition.tsv" class="level3">
+<h3 class="anchored" data-anchor-id="host_vs_virus_composition.tsv">host_vs_virus_composition.tsv</h3>
+<p>Why do host and virus codon frequencies differ: because they use different amino acids, or because they choose different synonymous codons? For each codon, log2(virus/host) frequency is split into an amino acid part (the ratio of the amino acid’s total frequency) and a synonymous part (what is left). Table of <code>analysis</code>, <code>term</code>, <code>value</code>:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Analysis, term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>log2_ratio_decomposition</code>, <code>n_codons</code></td>
+<td>codons used (61 when all are present in both)</td>
+</tr>
+<tr class="even">
+<td><code>amino_acid_composition_share</code></td>
+<td>share of the squared log2 ratios, weighted by codon frequency, due to amino acid composition</td>
+</tr>
+<tr class="odd">
+<td><code>synonymous_choice_share</code></td>
+<td>share due to synonymous codon choice</td>
+</tr>
+<tr class="even">
+<td><code>covariance_share</code></td>
+<td>the cross term (the three shares add up to 1)</td>
+</tr>
+<tr class="odd">
+<td><code>synonymous_log2_ratio_by_third_base</code>, <code>n_codons</code></td>
+<td>codons with a synonymous alternative</td>
+</tr>
+<tr class="even">
+<td><code>r2_third_base</code></td>
+<td>share of the synonymous part explained by the codon’s third base (A, C, G or T)</td>
+</tr>
+<tr class="odd">
+<td><code>r2_gc_vs_at</code></td>
+<td>share explained by GC versus AT at the third base alone</td>
+</tr>
+<tr class="even">
+<td><code>mean_log2_ratio_&lt;base&gt;_ending</code></td>
+<td>mean synonymous log2 ratio of codons ending in that base. Negative: avoided by the virus.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="plots" class="level3">
+<h3 class="anchored" data-anchor-id="plots">plots/</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>Shows</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>codon_frequency_host_vs_virus.png</code></td>
+<td>codon frequency in host against virus, per codon</td>
+</tr>
+<tr class="even">
+<td><code>rscu_heatmap.png</code></td>
+<td>RSCU of host and virus for every codon</td>
+</tr>
+<tr class="odd">
+<td><code>synonymous_codon_usage.png</code></td>
+<td>choice among synonymous codons, per amino acid, host against virus</td>
+</tr>
+<tr class="even">
+<td><code>cai_distributions.png</code></td>
+<td>distribution of CAI in host and viral genes</td>
+</tr>
+<tr class="odd">
+<td><code>gc3_vs_cai.png</code></td>
+<td>GC3 against CAI per gene, host and virus</td>
+</tr>
+<tr class="even">
+<td><code>codon_usage_pca.png</code></td>
+<td>PCA of per-gene codon frequencies; each point is a gene</td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="integration" class="level2">
+<h2 class="anchored" data-anchor-id="integration">integration/</h2>
+<p>Codon metrics joined to TE for the time course groups <code>mock</code>, <code>hpi2</code>, <code>hpi4</code>, <code>hpi6</code>, <code>hpi8</code>. The viral genes are few (around 200) and HSV-1 has no TE in mock (no viral reads), so viral results rest on much smaller numbers than host results.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>gene_codon_TE_matrix.tsv</code></td>
+<td>one row per gene and group; the input of all analyses</td>
+</tr>
+<tr class="even">
+<td><code>codon_TE_correlations.tsv</code></td>
+<td>Spearman correlation of TE with each metric</td>
+</tr>
+<tr class="odd">
+<td><code>regression_results.tsv</code></td>
+<td>regression models of TE on codon metrics</td>
+</tr>
+<tr class="even">
+<td><code>high_TE_genes.tsv</code>, <code>low_TE_genes.tsv</code></td>
+<td>viral genes in the top and bottom quarter of TE at hpi8</td>
+</tr>
+<tr class="odd">
+<td><code>host_virus_like_codon_usage.tsv</code></td>
+<td>host genes whose codon usage resembles the virus’s, with their TE</td>
+</tr>
+<tr class="even">
+<td><code>stratification_tests.tsv</code></td>
+<td>rank-sum tests for those two comparisons</td>
+</tr>
+<tr class="odd">
+<td><code>timecourse_codon_TE_analysis.tsv</code></td>
+<td>how the correlations change over the time course</td>
+</tr>
+<tr class="even">
+<td><code>integration_summary.tsv</code></td>
+<td>gene counts, exclusions, checks and caveats</td>
+</tr>
+<tr class="odd">
+<td><code>*.png</code></td>
+<td><code>cai_vs_log2_te</code>, <code>gc3_vs_log2_te</code>, <code>correlation_timecourse</code>, <code>regression_coefficients</code>, <code>stratification_cai_hpi8_hsv1</code></td>
+</tr>
+</tbody>
+</table>
+<section id="gene_codon_te_matrix.tsv" class="level3">
+<h3 class="anchored" data-anchor-id="gene_codon_te_matrix.tsv">gene_codon_TE_matrix.tsv</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>gene_id</code>, <code>gene_name</code></td>
+<td>gene identifiers</td>
+</tr>
+<tr class="even">
+<td><code>organism</code></td>
+<td><code>host</code> or <code>HSV-1</code></td>
+</tr>
+<tr class="odd">
+<td><code>group</code></td>
+<td><code>mock</code>, <code>hpi2</code> … <code>hpi8</code></td>
+</tr>
+<tr class="even">
+<td><code>cai</code>, <code>gc3</code>, <code>gc</code></td>
+<td>from the sequence-based tables</td>
+</tr>
+<tr class="odd">
+<td><code>cds_length</code></td>
+<td>CDS length in nucleotides</td>
+</tr>
+<tr class="even">
+<td><code>log2_te</code></td>
+<td>log2 TE in that group; NA when the gene had too few reads</td>
+</tr>
+<tr class="odd">
+<td><code>ribo_mean_cpm</code>, <code>rna_mean_cpm</code></td>
+<td>mean Ribo-seq and RNA-seq CPM of the group</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="codon_te_correlations.tsv" class="level3">
+<h3 class="anchored" data-anchor-id="codon_te_correlations.tsv">codon_TE_correlations.tsv</h3>
+<p>One row per organism, group and metric (<code>cai</code>, <code>gc3</code>, <code>gc</code>, <code>cds_length</code>): Spearman correlation with <code>log2_te</code>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>organism</code>, <code>group</code>, <code>metric</code></td>
+<td>what was correlated</td>
+</tr>
+<tr class="even">
+<td><code>n</code></td>
+<td>genes with both values</td>
+</tr>
+<tr class="odd">
+<td><code>rho</code></td>
+<td>Spearman correlation</td>
+</tr>
+<tr class="even">
+<td><code>ci_low</code>, <code>ci_high</code></td>
+<td>95% bootstrap confidence interval (<code>codon.n_boot</code> resamples)</td>
+</tr>
+<tr class="odd">
+<td><code>p</code>, <code>p_adj_bh</code></td>
+<td>p-value and BH-adjusted p-value</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="regression_results.tsv" class="level3">
+<h3 class="anchored" data-anchor-id="regression_results.tsv">regression_results.tsv</h3>
+<p>Linear models of <code>log2_te</code>, fitted per group. Predictors: CAI, GC3, log10 CDS length (<code>log10_cds_length</code>) and, when both organisms are in the data, an HSV-1 indicator (<code>organism_HSV1</code>). <code>log2_rna_cpm</code> is added in the RNA sensitivity models, because CAI and TE might both just follow expression level.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>organism</code></td>
+<td><code>host</code>, <code>HSV-1</code>, or <code>pooled</code> (both together)</td>
+</tr>
+<tr class="even">
+<td><code>group</code></td>
+<td>time point</td>
+</tr>
+<tr class="odd">
+<td><code>model</code></td>
+<td><code>full</code> (pooled model); <code>full_plus_rna_cpm</code> (adds RNA CPM); <code>organism_base</code> and <code>organism_plus_rna</code> (per organism, CAI as the focus, without and with RNA CPM); <code>organism_gc3_base</code> and <code>organism_gc3_plus_rna</code> (same with GC3 as the focus). <code>cai_only</code> and <code>gc3_only</code> appear only if CAI and GC3 are collinear (VIF above 5).</td>
+</tr>
+<tr class="even">
+<td><code>term</code></td>
+<td>model term, including <code>intercept</code></td>
+</tr>
+<tr class="odd">
+<td><code>n</code></td>
+<td>genes in the fit</td>
+</tr>
+<tr class="even">
+<td><code>coef</code>, <code>se</code></td>
+<td>coefficient and standard error</td>
+</tr>
+<tr class="odd">
+<td><code>ci_low</code>, <code>ci_high</code>, <code>p</code></td>
+<td>95% confidence interval and p-value</td>
+</tr>
+<tr class="even">
+<td><code>vif</code></td>
+<td>variance inflation factor of the term</td>
+</tr>
+<tr class="odd">
+<td><code>r2</code></td>
+<td>R squared of the model</td>
+</tr>
+<tr class="even">
+<td><code>note</code></td>
+<td>for example <code>too few (n=0 &lt; 30)</code>: no model was fitted (fewer than 30 genes)</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="high_te_genes.tsv-and-low_te_genes.tsv" class="level3">
+<h3 class="anchored" data-anchor-id="high_te_genes.tsv-and-low_te_genes.tsv">high_TE_genes.tsv and low_TE_genes.tsv</h3>
+<p>Viral genes at or above the 75th (high) or at or below the 25th (low) percentile of <code>log2_te</code> at hpi8. Columns: <code>gene_id</code>, <code>gene_name</code>, <code>organism</code>, <code>group</code>, <code>log2_te</code>, <code>cai</code>, <code>gc3</code>, <code>gc</code>, <code>cds_length</code>.</p>
+</section>
+<section id="host_virus_like_codon_usage.tsv" class="level3">
+<h3 class="anchored" data-anchor-id="host_virus_like_codon_usage.tsv">host_virus_like_codon_usage.tsv</h3>
+<p>Host genes with both CAI and GC3 above the host 75th percentile (a rough “virus-like” codon usage, since HSV-1 is GC3 rich). Columns: <code>gene_id</code>, <code>gene_name</code>, <code>organism</code>, <code>cai</code>, <code>gc3</code>, <code>gc</code>, <code>cds_length</code>, then <code>log2_te_mock</code> … <code>log2_te_hpi8</code> (NA where there is no TE).</p>
+</section>
+<section id="stratification_tests.tsv" class="level3">
+<h3 class="anchored" data-anchor-id="stratification_tests.tsv">stratification_tests.tsv</h3>
+<p>Rank-sum tests between two gene sets, group <code>a</code> against group <code>b</code>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Analysis</th>
+<th><code>a</code> against <code>b</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>viral_high_vs_low_TE_hpi8</code></td>
+<td>high-TE against low-TE viral genes, for <code>cai</code> and <code>gc3</code></td>
+</tr>
+<tr class="even">
+<td><code>host_viral_like_vs_other</code></td>
+<td>virus-like against other host genes, for <code>log2_te</code>, per group</td>
+</tr>
+</tbody>
+</table>
+<p>Columns: <code>analysis</code>, <code>group</code>, <code>variable</code>, <code>n_a</code>, <code>n_b</code>, <code>median_a</code>, <code>median_b</code>, <code>U</code>, <code>p</code>, <code>rank_biserial</code> (positive: <code>a</code> larger).</p>
+</section>
+<section id="timecourse_codon_te_analysis.tsv" class="level3">
+<h3 class="anchored" data-anchor-id="timecourse_codon_te_analysis.tsv">timecourse_codon_TE_analysis.tsv</h3>
+<p>For each organism and metric, the correlation with TE at each time point, once on all genes with TE at that point (<code>_all</code>) and once on the genes with TE at every time point (<code>_common</code>), which removes changes caused by a different set of genes.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>organism</code>, <code>metric</code>, <code>group</code></td>
+<td>what was correlated</td>
+</tr>
+<tr class="even">
+<td><code>n_all</code>, <code>rho_all</code></td>
+<td>genes and Spearman correlation at that time point</td>
+</tr>
+<tr class="odd">
+<td><code>n_common</code>, <code>rho_common</code></td>
+<td>the same on the common gene set</td>
+</tr>
+<tr class="even">
+<td><code>ci_low_common</code>, <code>ci_high_common</code></td>
+<td>bootstrap 95% interval of <code>rho_common</code></td>
+</tr>
+<tr class="odd">
+<td><code>p_common</code>, <code>p_adj_bh_common</code></td>
+<td>p-value and BH-adjusted p-value</td>
+</tr>
+<tr class="even">
+<td><code>rho_change</code></td>
+<td><code>rho_common</code> minus <code>rho_all</code></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="integration_summary.tsv" class="level3">
+<h3 class="anchored" data-anchor-id="integration_summary.tsv">integration_summary.tsv</h3>
+<p>A log of what went into the analysis; columns <code>step</code>, <code>item</code>, <code>organism</code>, <code>value</code>, <code>note</code>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Step</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>input</code></td>
+<td>the TE matrix used and how many genes it has per organism, and how many have codon metrics</td>
+</tr>
+<tr class="even">
+<td><code>excluded</code></td>
+<td>viral entries left out on purpose, with the reason</td>
+</tr>
+<tr class="odd">
+<td><code>join</code></td>
+<td>how the TE and codon tables were matched (genes in both, in only one)</td>
+</tr>
+<tr class="even">
+<td><code>tested</code></td>
+<td>genes available for each group’s tests</td>
+</tr>
+<tr class="odd">
+<td><code>check</code></td>
+<td>internal consistency checks on those counts</td>
+</tr>
+<tr class="even">
+<td><code>caveat</code></td>
+<td>interpretation warnings: not causal, CAI vs expression level, length confounding, no viral TE in mock, few viral genes, how TE was computed</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
