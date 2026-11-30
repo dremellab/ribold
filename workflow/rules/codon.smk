@@ -28,6 +28,17 @@ CODON_OCC_TE_FILES = [
     "a_site_occupancy_vs_cai_weight.png",
     "slowness_vs_log2_te.png",
 ]
+CODON_DEMAND_DIR = join(RESULTSDIR, "codon_analysis", "demand")
+CODON_DEMAND_FILES = [
+    "rna_weighted_codon_demand.tsv",
+    "ribo_weighted_codon_demand.tsv",
+    "host_virus_codon_demand.tsv",
+    "codon_supply_demand_ratios.tsv",
+    "demand_occupancy_correlations.tsv",
+    "viral_share_of_demand.png",
+    "supply_vs_demand.png",
+    "ratio_vs_pause_score.png",
+]
 CODON_SEQ_PLOTS = [
     "codon_frequency_host_vs_virus",
     "rscu_heatmap",
@@ -267,5 +278,45 @@ if RUN_CODON_TE:
                 --codon-dir {params.codon_dir} \
                 --te-matrix {input.te} \
                 --reference-group {params.reference} \
+                --outdir {params.outdir}
+            """
+
+
+if RUN_CODON_TE:
+    # expression-weighted codon demand (RNA and Ribo-seq) and a supply proxy comparison
+
+    rule codon_demand:
+        input:
+            te=join(CODON_INT_DIR, "gene_codon_TE_matrix.tsv"),
+            counts=join(CODON_SEQ_DIR, "gene_codon_counts.tsv"),
+            by_sample=join(CODON_OCC_DIR, "aggregate", "occupancy_by_sample.tsv"),
+        output:
+            files=expand(join(CODON_DEMAND_DIR, "{name}"), name=CODON_DEMAND_FILES),
+        params:
+            script=join(SCRIPTS_DIR, "codon", "codon_demand.py"),
+            reference=config["codon"].get("occupancy_reference_group", "mock"),
+            supply=lambda wildcards: (
+                "--supply " + str(config["codon"]["supply"]) if str(config["codon"].get("supply", "") or "").strip() else ""
+            ),
+            outdir=CODON_DEMAND_DIR,
+        threads: _get_threads("codon_demand", profile_config)
+        resources:
+            runtime=lambda wildcards, attempt: _get_runtime_with_retries("codon_demand", profile_config, attempt),
+        # numpy, scipy, matplotlib
+        container:
+            config["containers"]["deeptools"]
+        log:
+            join(_logdir("codon_demand"), "codon_demand.log")
+        shell:
+            r"""
+            set -exo pipefail
+            mkdir -p $(dirname {log})
+            exec > >(tee -a {log}) 2>&1
+            python3 -E {params.script} \
+                --te-matrix {input.te} \
+                --counts {input.counts} \
+                --by-sample {input.by_sample} \
+                --reference-group {params.reference} \
+                {params.supply} \
                 --outdir {params.outdir}
             """

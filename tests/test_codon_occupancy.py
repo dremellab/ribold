@@ -213,3 +213,31 @@ def test_occupancy_te_slowness_and_partial(tmp_path):
     y = z + rng.normal(scale=0.3, size=300)
     assert te.spearman(list(x), list(y))[0] > 0.8
     assert abs(te.partial_spearman(list(x), list(y), list(z))[0]) < 0.2
+
+
+def test_codon_demand_shares_and_ratios(tmp_path):
+    dm = __import__("codon_demand")
+    from codon_metrics import SENSE
+
+    counts = tmp_path / "c.tsv"
+    cols = SENSE
+    def row(g, **kw):
+        return g + "\t" + "\t".join(str(kw.get(c, 0)) for c in cols) + "\n"
+    counts.write_text("gene_id\t" + "\t".join(cols) + "\n" + row("h1", GCT=2, GCC=2) + row("v1", GCT=4))
+    te = tmp_path / "te.tsv"
+    te.write_text(
+        "gene_id\torganism\tgroup\trna_mean_cpm\tribo_mean_cpm\n"
+        "h1\thost\tmock\t10\t10\nv1\tHSV-1\tmock\t0\t0\n"
+        "h1\thost\thpi8\t10\t1\nv1\tHSV-1\thpi8\t10\t30\n"
+    )
+    dem = dm.demand(te, counts)
+    assert dem[("rna", "mock", "host")]["GCT"] == 20 and ("rna", "mock", "virus") not in dem
+    assert dem[("rna", "hpi8", "combined")]["GCT"] == 20 + 40
+    sup = dm.supply_table(dem, "mock", None)
+    assert sup["GCT"] == pytest.approx(0.5) and sup["GCC"] == pytest.approx(0.5)
+    rows = dm.ratios(dem, sup, ["mock", "hpi8"])
+    by = {(r[0], r[1]): r for r in rows}
+    assert by[("mock", "GCT")][5] == pytest.approx(0.0)  # reference group sits on the supply
+    # hpi8 RNA demand: GCT 60, GCC 20 -> shares 0.75, 0.25; ratio to 0.5 is log2(1.5)
+    assert by[("hpi8", "GCT")][5] == pytest.approx(np.log2(1.5))
+    assert by[("hpi8", "GCC")][6] == pytest.approx(np.log2(0.5))

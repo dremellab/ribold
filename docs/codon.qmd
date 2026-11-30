@@ -280,6 +280,37 @@ relation to TE (rho within 0.03). For the viral genes a higher slowness goes wit
 (rho -0.44). This is a correlation of codon content, not a measured elongation rate for the
 viral genes, and the pause scale is the host's.
 
+### demand/
+
+Only with `te.rna_counts` set. Codon **demand** is how much of each codon the cell's genes ask
+for: for each group, the sum over genes of the codon's count in the CDS times the gene's
+abundance. It is weighted by RNA-seq CPM (`rna`) or by Ribo-seq CPM (`ribo`, a proxy for
+ribosome traffic, not a measured protein synthesis rate), for host genes, viral genes and both
+(`combined`).
+
+There are no tRNA measurements in these outputs. The **supply proxy** is the host RNA-weighted
+codon demand of the reference group (`codon.occupancy_reference_group`, default `mock`), on the
+idea that an uninfected cell's tRNA pool matches the codons its genes use. Give `codon.supply`
+(a TSV with `codon` and `supply`) to use something else, such as tRNA gene copy numbers. The
+ratios are exploratory and say nothing about charged tRNA levels.
+
+| File | What it holds |
+|---|---|
+| `rna_weighted_codon_demand.tsv`, `ribo_weighted_codon_demand.tsv` | per group, organism (`host`, `virus`, `combined`) and codon: `demand` and its `share` of that organism's demand |
+| `host_virus_codon_demand.tsv` | per group and codon: the viral share of the demand (`viral_share_rna`, `viral_share_ribo`) and the viral share of all demand in the group (`group_viral_share_*`) |
+| `codon_supply_demand_ratios.tsv` | per group and codon: `supply_share`, the combined demand share, `log2_ratio_*` (demand share over supply share) and `synonymous_shift_*` (the same, but each codon's share within its amino acid, so amino acid composition drops out) |
+| `demand_occupancy_correlations.tsv` | Spearman correlation of the ratios with host and viral A-site occupancy and pause score (mean of the replicates) |
+| `viral_share_of_demand.png`, `supply_vs_demand.png`, `ratio_vs_pause_score.png` | viral share over the time course; demand against supply at the last group; synonymous shift against viral A-site pause score |
+
+What it showed for the GSE60040 time course: the viral share of codon demand rises from 0.04%
+(mock) to 28% (hpi8) when weighted by RNA, and from 0.003% to 90% when weighted by Ribo-seq,
+so by 8 h nearly all ribosomes are on viral mRNAs. The synonymous shift of demand away from the
+host baseline goes with the host A-site pause score at hpi8 (rho 0.38 RNA-weighted, 0.36
+Ribo-weighted, uncorrected p about 0.003 and 0.006) and not in mock (0.17 and -0.03):
+codons whose use rises with infection are the ones host ribosomes already move through more
+slowly. It is not seen for viral A-site values. Treat this as a lead: it is one of many tests, and the
+supply here is a proxy.
+
 ## integration/
 
 Codon metrics joined to TE for the time course groups `mock`, `hpi2`, `hpi4`, `hpi6`,
