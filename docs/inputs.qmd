@@ -139,6 +139,23 @@ Optional. Leave `rna_counts` empty to skip.
 | `min_count` | minimum mean count per group on both sides for a TE value (default 10) |
 | `reference_group` | optional group (e.g. `hpi8`) to report TE relative to |
 
+### `codon` (codon usage)
+
+Optional. Leave `counts` empty to skip. Needs exactly one entry in `viruses`; its
+CDSs are read from `<virus>.gtf` and `<virus>.fa` in `fastas_gtfs_dir`, so use
+the quantification annotation. With `te.rna_counts` also set, codon usage is
+related to TE as well. Needs `containers.deeptools`.
+The TE integration currently expects the HSV-1 time course groups `mock`, `hpi2`,
+`hpi4`, `hpi6` and `hpi8`.
+
+| Key | Meaning |
+|---|---|
+| `counts` | HAROLD (RNA-seq) `results/counts/cds_counts_matrix.tsv`, the same file as `te.rna_counts`; the mock CPM picks the CAI reference genes, so do not use the Ribo-seq counts |
+| `mock_cols` | columns of that matrix to average (default `mock_rep1`, `mock_rep2`) |
+| `n_ref`, `n_ref_large` | host genes in the CAI reference set (default 500) and in the larger set used for the sensitivity check (default 1000) |
+| `virus_prefix` | `gene_id` prefix of the viral CDSs (default `KT899744delRR_`); empty keeps every CDS of the viral GTF |
+| `n_boot` | bootstrap resamples for the codon vs TE correlation intervals (default 2000) |
+
 ### `containers`
 
 Container image for each tool. Change only if you need a different tool

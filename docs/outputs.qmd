@@ -35,6 +35,19 @@ WORKDIR/
     │   ├── te_by_group.tsv               TE per gene and paired group (long format)
     │   ├── te_matrix.tsv                 TE per gene, one column per paired group
     │   └── te_pairing.log                groups paired or skipped, genes with TE
+    ├── codon_analysis/                   only with codon.counts set
+    │   ├── sequence_based/               codon usage of host and viral CDSs
+    │   │   ├── cds_sequences.fasta, cds_validation.tsv
+    │   │   ├── gene_codon_counts.tsv     all 64 codons, stops included
+    │   │   ├── gene_codon_frequencies.tsv, gene_rscu.tsv
+    │   │   ├── gene_amino_acid_composition.tsv
+    │   │   ├── gene_gc_content.tsv       length (nt and codons), GC, GC3
+    │   │   ├── gene_cai.tsv, codon_reference_weights.tsv
+    │   │   ├── cai_reference_sensitivity.tsv
+    │   │   ├── host_vs_virus_codon_usage.tsv, host_vs_virus_gene_metrics.tsv
+    │   │   ├── host_vs_virus_composition.tsv
+    │   │   └── plots/                    six PNG figures
+    │   └── integration/                  codon usage vs TE; with te.rna_counts also set
     ├── multiqc/multiqc_report.html
     └── logs/{rule}/                      per-rule logs
 ```

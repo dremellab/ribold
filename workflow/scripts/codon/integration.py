@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Integrate codon metrics with translation efficiency (TE).
 
-Exploratory associations only; nothing here is causal. See
-docs/superpowers/plans/2026-11-27-codon-te-integration.md (D1 to D5).
+Exploratory associations only; nothing here is causal. Produces the D1 to D5
+analyses (ribold#13). Assumes the HSV-1 time course groups mock, hpi2, hpi4, hpi6, hpi8.
 """
 from __future__ import annotations
 

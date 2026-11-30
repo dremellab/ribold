@@ -173,6 +173,27 @@ if RUN_TE:
     if _te_ref and _te_ref not in _te_paired:
         raise ValueError(f"te.reference_group {_te_ref!r} is not in both sample sheets (paired: {_te_paired})")
 
+# optional codon usage analysis (sequence based); off while codon.counts is empty. With te.rna_counts
+# also set, codon usage is related to TE as well
+config.setdefault("codon", {})
+CODON_COUNTS = str(config["codon"].get("counts", "") or "").strip()
+RUN_CODON = CODON_COUNTS != ""
+RUN_CODON_TE = RUN_CODON and RUN_TE
+if RUN_CODON:
+    if len(VIRUSES) != 1:
+        raise ValueError(f"codon analysis needs exactly one entry in viruses, got {VIRUSES}")
+    if not os.path.exists(CODON_COUNTS):
+        raise FileNotFoundError(f"codon.counts not found: {CODON_COUNTS}")
+    if "deeptools" not in config["containers"]:
+        raise ValueError('codon analysis needs containers.deeptools, e.g. "docker://seqinfomics/deeptools:3.5.6"')
+    CODON_VIRUS_FA = join(FASTAS_GTFS_DIR, f"{VIRUSES[0]}.fa")
+    CODON_VIRUS_GTF = join(FASTAS_GTFS_DIR, f"{VIRUSES[0]}.gtf")
+    CODON_MOCK_COLS = [str(c) for c in config["codon"].get("mock_cols", ["mock_rep1", "mock_rep2"])]
+    _codon_header = pd.read_csv(CODON_COUNTS, sep="\t", nrows=0).columns
+    _codon_missing = [c for c in CODON_MOCK_COLS if c not in _codon_header]
+    if _codon_missing:
+        raise ValueError(f"codon.mock_cols {_codon_missing} are not columns of {CODON_COUNTS}")
+
 if "workflow" in globals() and getattr(workflow, "dryrun", False):
     print("SAMPLES:", SAMPLES)
     print("SAMPLENAME2GROUPNAME:", SAMPLENAME2GROUPNAME)
