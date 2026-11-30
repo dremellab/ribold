@@ -300,6 +300,8 @@ ratios are exploratory and say nothing about charged tRNA levels.
 | `host_virus_codon_demand.tsv` | per group and codon: the viral share of the demand (`viral_share_rna`, `viral_share_ribo`) and the viral share of all demand in the group (`group_viral_share_*`) |
 | `codon_supply_demand_ratios.tsv` | per group and codon: `supply_share`, the combined demand share, `log2_ratio_*` (demand share over supply share) and `synonymous_shift_*` (the same, but each codon's share within its amino acid, so amino acid composition drops out) |
 | `demand_occupancy_correlations.tsv` | Spearman correlation of the ratios with host and viral A-site occupancy and pause score (mean of the replicates) |
+| `weighted_sequence_metrics.tsv` | per group, organism (`host`, `virus`) and metric (`cai`, `gc3`, `gc`): `n_genes` (all genes, all viral ORFs), `mean_unweighted`, and the mean weighted by RNA CPM (`mean_rna_weighted`) and by Ribo-seq CPM (`mean_ribo_weighted`), with the number of genes expressed (CPM above 0) in each. The weighted means show what the cell is translating at each time point; the unweighted mean treats every ORF alike. |
+| `weighted_cai_gc3.png` | weighted mean CAI and GC3 of host and viral genes over the time course |
 | `viral_share_of_demand.png`, `supply_vs_demand.png`, `ratio_vs_pause_score.png` | viral share over the time course; demand against supply at the last group; synonymous shift against viral A-site pause score |
 
 What it showed for the GSE60040 time course: the viral share of codon demand rises from 0.04%
