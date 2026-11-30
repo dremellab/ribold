@@ -14,6 +14,13 @@ CODON_OCC_FILES = [
     "codon_occupancy",
     "run_summary",
 ]
+CODON_OCC_AGG_FILES = [
+    "occupancy_by_sample.tsv",
+    "occupancy_vs_reference.tsv",
+    "replicate_concordance.tsv",
+    "a_site_replicate_scatter.png",
+    "a_site_log2fc_heatmap.png",
+]
 CODON_SEQ_PLOTS = [
     "codon_frequency_host_vs_virus",
     "rscu_heatmap",
@@ -182,5 +189,38 @@ rule codon_occupancy:
             --excl-start {params.excl_start} \
             --excl-end {params.excl_end} \
             --min-frame0 {params.min_frame0} \
+            --outdir {params.outdir}
+        """
+
+
+# joins the per-sample occupancy tables and compares groups within replicate (replicates are not pooled)
+rule codon_occupancy_aggregate:
+    input:
+        tables=expand(join(CODON_OCC_DIR, "{sample}", "{name}.tsv"), sample=SAMPLES, name=["codon_occupancy", "run_summary"]),
+    output:
+        files=expand(join(CODON_OCC_DIR, "aggregate", "{name}"), name=CODON_OCC_AGG_FILES),
+    params:
+        script=join(SCRIPTS_DIR, "codon", "codon_occupancy_aggregate.py"),
+        occ_dir=CODON_OCC_DIR,
+        manifest=MANIFEST_FILE,
+        reference=config["codon"].get("occupancy_reference_group", "mock"),
+        outdir=join(CODON_OCC_DIR, "aggregate"),
+    threads: _get_threads("codon_occupancy_aggregate", profile_config)
+    resources:
+        runtime=lambda wildcards, attempt: _get_runtime_with_retries("codon_occupancy_aggregate", profile_config, attempt),
+    # numpy, scipy, matplotlib
+    container:
+        config["containers"]["deeptools"]
+    log:
+        join(_logdir("codon_occupancy_aggregate"), "codon_occupancy_aggregate.log")
+    shell:
+        r"""
+        set -exo pipefail
+        mkdir -p $(dirname {log})
+        exec > >(tee -a {log}) 2>&1
+        python3 -E {params.script} \
+            --occupancy-dir {params.occ_dir} \
+            --manifest {params.manifest} \
+            --reference-group {params.reference} \
             --outdir {params.outdir}
         """

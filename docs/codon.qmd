@@ -239,6 +239,25 @@ the sample is still processed, so check the flagged ones before comparing groups
 `genes_above_min_reads` and the same for host and virus. A sample with too few reads
 has empty tables here and in the others.
 
+### occupancy/aggregate/
+
+Joins the per-sample tables. The replicates are **not pooled**: in the GSE60040 time course the
+difference between replicates was as large as the difference between groups, so each group is
+compared with the reference group (`codon.occupancy_reference_group`, default `mock`) of the
+same replicate. The replicate is the number in a `_rep<N>` sample name suffix.
+
+| File | What it holds |
+|---|---|
+| `occupancy_by_sample.tsv` | every sample's `codon_occupancy.tsv` rows with `sample`, `group`, `replicate` and the sample's `weak_periodicity` flag |
+| `occupancy_vs_reference.tsv` | per group, organism, site and codon: `log2_ratio_rep<N>` (group over reference occupancy in that replicate), `n_replicates`, `mean_log2_ratio`, and `same_direction` (TRUE when all replicates change the same way) |
+| `replicate_concordance.tsv` | per group, organism and site: Spearman correlation of codon occupancy between two replicates (`n_codons`, `spearman`) |
+| `a_site_replicate_scatter.png` | host A-site occupancy, replicate 1 against 2, one panel per group |
+| `a_site_log2fc_heatmap.png` | host A-site mean log2 ratio to the reference group, codons ordered by amino acid |
+
+Read a change as real only where `same_direction` is TRUE and the replicates agree in size, and
+prefer the A site. Late time points have fewer host genes above `occupancy_min_gene_reads`
+(about 500 at hpi8 against about 5,800 in mock), so their ratios are noisier.
+
 ## integration/
 
 Codon metrics joined to TE for the time course groups `mock`, `hpi2`, `hpi4`, `hpi6`,

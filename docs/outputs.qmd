@@ -51,6 +51,7 @@ WORKDIR/
     │   │   ├── footprint_length_distribution.tsv, gene_psite_frames.tsv
     │   │   ├── gene_codon_psite_counts.tsv, codon_occupancy.tsv
     │   │   └── run_summary.tsv
+    │   ├── occupancy/aggregate/          samples joined, groups compared within replicate
     │   └── integration/                  codon usage vs TE; with te.rna_counts also set
     ├── multiqc/multiqc_report.html
     └── logs/{rule}/                      per-rule logs

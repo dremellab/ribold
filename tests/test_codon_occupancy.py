@@ -160,3 +160,38 @@ def test_main_per_length_frames_and_weak_flag(tmp_path, monkeypatch):
     co.main(["--bam", "x.bam", "--offsets", str(offsets), "--cds-dir", str(cds), "--gtf", str(gtf), "--outdir", str(out), "--min-frame0", "0.7"])
     summary = dict(l.split("\t") for l in (out / "run_summary.tsv").read_text().splitlines()[1:])
     assert summary["weak_periodicity"] == "TRUE"
+
+
+def test_aggregate_compares_within_replicate(tmp_path):
+    agg = pytest.importorskip("numpy") and __import__("codon_occupancy_aggregate")
+    occ = tmp_path / "occ"
+    man = ["sampleName\tgroupName"]
+    codons = [("GCT", "A"), ("GCC", "A"), ("AAA", "K"), ("AAG", "K")]
+    # occupancy per sample; rep1 and rep2 have different baselines, hpi8 doubles GCT in both
+    base = {"1": [1.0, 1.0, 2.0, 1.0], "2": [3.0, 1.0, 1.0, 1.0]}
+    for g in ("mock", "hpi8"):
+        for rep in ("1", "2"):
+            s = f"{g}_rep{rep}"
+            man.append(f"{s}\t{g}")
+            d = occ / s
+            d.mkdir(parents=True)
+            vals = list(base[rep])
+            if g == "hpi8":
+                vals[0] *= 2
+            (d / "codon_occupancy.tsv").write_text(
+                "organism\tsite\tcodon\tamino_acid\tn_occurrences\traw_count\toccupancy\tpause_score\n"
+                + "".join(f"host\tA\t{c}\t{aa}\t10\t10\t{v}\tNA\n" for (c, aa), v in zip(codons, vals))
+            )
+            (d / "run_summary.tsv").write_text("metric\tvalue\nweak_periodicity\tFALSE\n")
+    m = tmp_path / "samples.tsv"
+    m.write_text("\n".join(man) + "\n")
+    out = tmp_path / "out"
+    agg.main(["--occupancy-dir", str(occ), "--manifest", str(m), "--outdir", str(out)])
+    rows = [l.split("\t") for l in (out / "occupancy_vs_reference.tsv").read_text().splitlines()]
+    hdr = rows[0]
+    body = {r[3]: dict(zip(hdr, r)) for r in rows[1:]}
+    # the 2x change on GCT is exactly 1 in log2 in each replicate, whatever the replicate baseline
+    assert float(body["GCT"]["log2_ratio_rep1"]) == pytest.approx(1.0)
+    assert float(body["GCT"]["log2_ratio_rep2"]) == pytest.approx(1.0)
+    assert body["GCT"]["same_direction"] == "True" and float(body["GCC"]["mean_log2_ratio"]) == pytest.approx(0.0)
+    assert (out / "replicate_concordance.tsv").exists() and (out / "occupancy_by_sample.tsv").exists()
