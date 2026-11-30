@@ -1,0 +1,53 @@
+name: Deploy Dev Docs
+
+on:
+  push:
+    branches: [init]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/docs-dev.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Quarto
+        uses: quarto-dev/quarto-actions/setup@v2
+
+      - name: Render site
+        run: quarto render docs
+
+      - name: Deploy to gh-pages /dev/
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./docs/_site
+          destination_dir: dev
+          keep_files: true
+
+      - name: Update root redirect to dev docs index
+        run: |
+          mkdir -p _root
+          cat > _root/index.html << 'EOF'
+          <html xmlns="http://www.w3.org/1999/xhtml">
+            <head>
+              <title>Redirect to dev docs</title>
+              <meta http-equiv="refresh" content="0;URL='dev/index.html'" />
+            </head>
+            <body></body>
+          </html>
+          EOF
+
+      - name: Deploy root redirect
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./_root
+          keep_files: true

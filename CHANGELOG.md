@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- GitHub Actions workflows that render the Quarto docs and publish them to
+  GitHub Pages, as in HAROLD: `docs-dev.yml` (pushes to `init`, under `/dev/`)
+  and `docs-release.yml` (`v*` tags, under `/<version>/`).
 - Alignment summary, as in HAROLD: new `bam_idxstats` and
   `alignment_summary` rules write `results/alignmentqc/alignment_summary.tsv`
   with the reads left after each step per sample (fastp, bowtie2, STAR
