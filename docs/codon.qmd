@@ -9,6 +9,7 @@ Written when `codon.counts` is set (see [Inputs](inputs.qmd)). Everything is und
 results/codon_analysis/
 ├── sequence_based/     codon usage of host and viral CDSs, from the sequences alone
 │   └── plots/          6 PNG figures
+├── occupancy/<sample>/ codon occupancy from the Ribo-seq P-sites, one folder per sample
 └── integration/        codon usage vs translation efficiency (needs te.rna_counts)
 ```
 
@@ -31,6 +32,10 @@ Everything here is exploratory: associations, not causes.
 | **CAI** | codon adaptation index (0 to 1): how closely a gene's codons match those of a reference set of highly expressed host genes. 1 means every codon is the reference's favourite for its amino acid. |
 | **CPM** | counts per million: counts scaled by library size. |
 | **TE** | translation efficiency: Ribo-seq CPM divided by RNA-seq CPM for a gene (see [Outputs](outputs.qmd)). `log2_te` is its log2. |
+| **P-site** | the position inside the ribosome where the peptidyl-tRNA sits. It is found from a footprint's 5' end plus an offset that depends on the footprint length. |
+| **A-site, E-site** | the codon decoded next (A, aminoacyl-tRNA) and the codon just left (E, exit). In the tables they are the codon after and the codon before the P-site codon. |
+| **Reading frame** | which of the three positions of a codon the P-site falls on. Real translation puts most P-sites on the first position (frame 0). |
+| **Occupancy** | how many footprints sit on a codon, relative to the gene's average. Above 1 means ribosomes spend more time there, or the codon is more covered. |
 | **hpi** | hours post infection (`hpi2` is 2 h). `mock` is uninfected. |
 | **Spearman rho** | rank correlation between two values, from -1 to 1. |
 | **BH** | Benjamini-Hochberg correction for multiple testing; `p_adj_bh` is the adjusted p-value. |
@@ -147,6 +152,83 @@ total frequency) and a synonymous part (what is left). Table of `analysis`, `ter
 | `cai_distributions.png` | distribution of CAI in host and viral genes |
 | `gc3_vs_cai.png` | GC3 against CAI per gene, host and virus |
 | `codon_usage_pca.png` | PCA of per-gene codon frequencies; each point is a gene |
+
+## occupancy/
+
+Where ribosomes sit on each codon, from the Ribo-seq reads (Module B). One folder per
+sample, `results/codon_analysis/occupancy/<sample>/`. Only available when `codon.counts` is
+set, since it reuses the CDSs of `sequence_based/`.
+
+How it is calculated:
+
+1. Each uniquely aligned read from the genome BAM (`Aligned.sortedByCoord.out.bam`) with
+   a footprint length that has a riboWaltz offset (`ribowaltz/<sample>/<sample>.psite_offsets.tsv`)
+   gives one P-site: the base `offset` bases in from the read's 5' end, following splice junctions.
+   Reads on the opposite strand of the CDS are ignored.
+2. The P-site is placed in the CDS of each gene it falls in (the CDS used for the sequence-based
+   tables): the codon number and the reading frame. Overlapping viral ORFs can each claim
+   a P-site, but only when it is in frame for that ORF.
+3. Counts use P-sites in frame 0. All three frames are kept in `gene_psite_frames.tsv` as a quality check.
+4. For genes with at least `occupancy_min_gene_reads` in-frame P-sites, the count at each codon
+   is divided by the gene's mean count over its codons (the first `occupancy_excl_start` and
+   last `occupancy_excl_end` codons are skipped, since start and stop codons accumulate
+   ribosomes). A codon's occupancy is the mean of this relative density over all its occurrences
+   in the host genes, and separately in the viral genes.
+5. The A-site occupancy of a codon is the P-site density one codon earlier; the E-site, one codon later.
+
+Why not riboWaltz's own codon counts: the transcriptome BAM repeats a read on every overlapping
+transcript model, which multiplies viral reads about four times and mixes reading frames.
+
+A higher occupancy can mean slower elongation, but also other things (for example
+how well the codon is covered or digested). Treat it as exploratory; it says nothing by itself about
+translation efficiency.
+
+### footprint_length_distribution.tsv
+
+| Column | Meaning |
+|---|---|
+| `length` | footprint length in nucleotides |
+| `offset_from_5` | the riboWaltz offset used for that length; NA if it has none (those reads are dropped) |
+| `n_reads` | unique alignments of that length |
+| `n_psites_used` | P-sites obtained from them |
+
+### gene_psite_frames.tsv
+
+One row per gene with at least one P-site in its CDS.
+
+| Column | Meaning |
+|---|---|
+| `gene_id`, `organism` | gene, and `host` or `virus` |
+| `n_cds_psites` | P-sites inside the CDS |
+| `frame0`, `frame1`, `frame2` | of those, on each position of the codon |
+| `frame0_fraction` | `frame0` / `n_cds_psites`; about 0.7 for good data, close to 0.33 means no periodicity |
+
+### gene_codon_psite_counts.tsv
+
+In-frame P-site counts per codon, for the genes with at least `occupancy_min_gene_reads`.
+Columns: `gene_id`, `organism`, then the 61 sense codons and the 3 stop codons.
+
+### codon_occupancy.tsv
+
+One row per organism, site and codon.
+
+| Column | Meaning |
+|---|---|
+| `organism` | `host` or `virus` (pooled over the genes used) |
+| `site` | `P`, `A` or `E` |
+| `codon`, `amino_acid` | the codon and its amino acid |
+| `n_occurrences` | occurrences of the codon in the genes and positions used |
+| `raw_count` | footprints summed over those occurrences |
+| `occupancy` | mean relative density; 1 is the gene average |
+| `pause_score` | log2 of the codon's occupancy over the mean occupancy of its synonymous codons; positive means ribosomes dwell longer than on its synonyms. NA for Met, Trp and stop codons. |
+
+### run_summary.tsv
+
+Table of `metric` and `value`: `cds_models` (CDSs used), `cds_without_matching_transcript`,
+`unique_reads_considered`, `psites_used`, `psites_in_cds`, `frame0_fraction_all_genes`,
+`ambiguous_frame0_psites` (P-sites in frame for more than one overlapping CDS),
+`genes_above_min_reads` and the same for host and virus. A sample with too few reads
+has empty tables here and in the others.
 
 ## integration/
 

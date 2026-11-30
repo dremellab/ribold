@@ -155,6 +155,8 @@ The TE integration currently expects the HSV-1 time course groups `mock`, `hpi2`
 | `n_ref`, `n_ref_large` | host genes in the CAI reference set (default 500) and in the larger set used for the sensitivity check (default 1000) |
 | `virus_prefix` | `gene_id` prefix of the viral CDSs (default `KT899744delRR_`); empty keeps every CDS of the viral GTF |
 | `n_boot` | bootstrap resamples for the codon vs TE correlation intervals (default 2000) |
+| `occupancy_min_gene_reads` | in-frame P-sites a gene needs to enter the codon occupancy (default 100) |
+| `occupancy_excl_start`, `occupancy_excl_end` | codons skipped after the start codon (default 10) and before the end of the CDS (default 5) |
 
 ### `containers`
 

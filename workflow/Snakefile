@@ -79,6 +79,8 @@ if RUN_TE:
     PIPELINE_TARGETS.append(join(RESULTSDIR, "te", "te_by_group.tsv"))
 if RUN_CODON:
     PIPELINE_TARGETS.append(join(RESULTSDIR, "codon_analysis", "sequence_based", "host_vs_virus_composition.tsv"))
+if RUN_CODON:
+    PIPELINE_TARGETS.extend(expand(join(RESULTSDIR, "codon_analysis", "occupancy", "{sample}", "run_summary.tsv"), sample=SAMPLES))
 if RUN_CODON_TE:
     PIPELINE_TARGETS.append(join(RESULTSDIR, "codon_analysis", "integration", "integration_summary.tsv"))
 

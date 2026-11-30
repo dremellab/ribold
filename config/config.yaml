@@ -102,6 +102,9 @@ codon:
   n_ref_large: 1000 # larger reference set for the sensitivity check
   virus_prefix: "KT899744delRR_" # gene_id prefix of the viral CDSs; "" keeps every CDS of the viral GTF
   n_boot: 2000 # bootstrap resamples for the codon vs TE correlation intervals
+  occupancy_min_gene_reads: 100 # codon occupancy: in-frame P-sites a gene needs to be used
+  occupancy_excl_start: 10 # codons skipped after the start codon
+  occupancy_excl_end: 5 # codons skipped before the end of the CDS
 
 # containers
 containers:

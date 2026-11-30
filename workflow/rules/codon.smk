@@ -6,6 +6,14 @@
 
 CODON_SEQ_DIR = join(RESULTSDIR, "codon_analysis", "sequence_based")
 CODON_INT_DIR = join(RESULTSDIR, "codon_analysis", "integration")
+CODON_OCC_DIR = join(RESULTSDIR, "codon_analysis", "occupancy")
+CODON_OCC_FILES = [
+    "footprint_length_distribution",
+    "gene_psite_frames",
+    "gene_codon_psite_counts",
+    "codon_occupancy",
+    "run_summary",
+]
 CODON_SEQ_PLOTS = [
     "codon_frequency_host_vs_virus",
     "rscu_heatmap",
@@ -125,3 +133,52 @@ if RUN_CODON_TE:
                 --outdir {params.outdir} \
                 --n-boot {params.n_boot}
             """
+
+
+# codon occupancy from Ribo-seq P-sites (Module B): genome BAM, riboWaltz offsets and the Module A CDSs
+rule codon_occupancy:
+    input:
+        bam=join(RESULTSDIR, "{sample}", "star", "{sample}.Aligned.sortedByCoord.out.bam"),
+        bai=join(RESULTSDIR, "{sample}", "star", "{sample}.Aligned.sortedByCoord.out.bam.bai"),
+        offsets=join(RESULTSDIR, "ribowaltz", "{sample}", "{sample}.psite_offsets.tsv"),
+        cds=join(CODON_SEQ_DIR, "cds_sequences.fasta"),
+        host_gtf=HOST_GTF,
+        virus_gtf=CODON_VIRUS_GTF,
+    output:
+        tables=expand(join(CODON_OCC_DIR, "{{sample}}", "{name}.tsv"), name=CODON_OCC_FILES),
+    params:
+        script=join(SCRIPTS_DIR, "codon", "codon_occupancy.py"),
+        cds_dir=CODON_SEQ_DIR,
+        outdir=join(CODON_OCC_DIR, "{sample}"),
+        virus_prefix=config["codon"].get("virus_prefix", ""),
+        len_min=config["ribowaltz"]["length_min"],
+        len_max=config["ribowaltz"]["length_max"],
+        min_gene_reads=config["codon"].get("occupancy_min_gene_reads", 100),
+        excl_start=config["codon"].get("occupancy_excl_start", 10),
+        excl_end=config["codon"].get("occupancy_excl_end", 5),
+    threads: _get_threads("codon_occupancy", profile_config)
+    resources:
+        runtime=lambda wildcards, attempt: _get_runtime_with_retries("codon_occupancy", profile_config, attempt),
+    # pysam, numpy
+    container:
+        config["containers"]["deeptools"]
+    log:
+        join(_logdir("codon_occupancy"), "{sample}.log")
+    shell:
+        r"""
+        set -exo pipefail
+        mkdir -p $(dirname {log})
+        exec > >(tee -a {log}) 2>&1
+        python3 -E {params.script} \
+            --bam {input.bam} \
+            --offsets {input.offsets} \
+            --cds-dir {params.cds_dir} \
+            --gtf {input.host_gtf} {input.virus_gtf} \
+            --virus-prefix "{params.virus_prefix}" \
+            --len-min {params.len_min} \
+            --len-max {params.len_max} \
+            --min-gene-reads {params.min_gene_reads} \
+            --excl-start {params.excl_start} \
+            --excl-end {params.excl_end} \
+            --outdir {params.outdir}
+        """

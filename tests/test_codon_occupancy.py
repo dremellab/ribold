@@ -108,3 +108,23 @@ def test_occupancy_skips_genes_below_threshold_and_pause_score():
     # GCC is three times GCT: log2(1.5 / mean(0.5, 1.5)) = log2(1.5)
     assert res["GCC"]["pause_score"] == pytest.approx(np.log2(1.5))
     assert res["GCT"]["pause_score"] == pytest.approx(np.log2(0.5))
+
+
+def test_main_with_no_usable_reads_writes_empty_tables(tmp_path, monkeypatch):
+    from collections import Counter
+
+    cds = tmp_path / "seq"
+    cds.mkdir()
+    (cds / "cds_sequences.fasta").write_text(">g1\n" + "ATGGCT" * 20 + "\n")
+    gtf = tmp_path / "a.gtf"
+    gtf.write_text('c\tx\tCDS\t1\t120\t.\t+\t0\tgene_id "g1"; transcript_id "t1";\n')
+    offsets = tmp_path / "o.tsv"
+    offsets.write_text("length\tcorrected_offset_from_5\n")  # placeholder written for low-count samples
+    monkeypatch.setattr(co, "count_psites", lambda bam, off: (Counter(), Counter(), Counter()))
+    out = tmp_path / "out"
+    co.main(["--bam", "x.bam", "--offsets", str(offsets), "--cds-dir", str(cds), "--gtf", str(gtf), "--outdir", str(out)])
+    for name in ("footprint_length_distribution", "gene_psite_frames", "gene_codon_psite_counts", "codon_occupancy", "run_summary"):
+        assert (out / f"{name}.tsv").exists()
+    assert len((out / "codon_occupancy.tsv").read_text().splitlines()) == 1  # header only
+    summary = dict(line.split("\t") for line in (out / "run_summary.tsv").read_text().splitlines()[1:])
+    assert summary["psites_in_cds"] == "0" and summary["frame0_fraction_all_genes"] == "NA"
