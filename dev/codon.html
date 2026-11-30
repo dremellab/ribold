@@ -171,6 +171,7 @@ ul.task-list li input[type="checkbox"] {
   <li><a href="#codon_occupancy.tsv" id="toc-codon_occupancy.tsv" class="nav-link" data-scroll-target="#codon_occupancy.tsv">codon_occupancy.tsv</a></li>
   <li><a href="#run_summary.tsv" id="toc-run_summary.tsv" class="nav-link" data-scroll-target="#run_summary.tsv">run_summary.tsv</a></li>
   <li><a href="#occupancyaggregate" id="toc-occupancyaggregate" class="nav-link" data-scroll-target="#occupancyaggregate">occupancy/aggregate/</a></li>
+  <li><a href="#occupancyte" id="toc-occupancyte" class="nav-link" data-scroll-target="#occupancyte">occupancy/te/</a></li>
   </ul></li>
   <li><a href="#integration" id="toc-integration" class="nav-link" data-scroll-target="#integration">integration/</a>
   <ul class="collapse">
@@ -286,22 +287,34 @@ ul.task-list li input[type="checkbox"] {
 <td>how many footprints sit on a codon, relative to the gene’s average. Above 1 means ribosomes spend more time there, or the codon is more covered.</td>
 </tr>
 <tr class="even">
+<td><strong>Pause score</strong></td>
+<td>log2 of a codon’s occupancy over the mean occupancy of its synonymous codons; positive means ribosomes dwell longer there than on its synonyms. It does not depend on amino acid composition.</td>
+</tr>
+<tr class="odd">
+<td><strong>Slowness score</strong></td>
+<td>per gene, the mean A-site pause score of its codons (host scale). Higher means the gene is rich in codons that are slow at the A site.</td>
+</tr>
+<tr class="even">
+<td><strong>Partial Spearman</strong></td>
+<td>Spearman correlation of two values after removing the effect of a third (here CAI), to see whether a link remains.</td>
+</tr>
+<tr class="odd">
 <td><strong>hpi</strong></td>
 <td>hours post infection (<code>hpi2</code> is 2 h). <code>mock</code> is uninfected.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><strong>Spearman rho</strong></td>
 <td>rank correlation between two values, from -1 to 1.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><strong>BH</strong></td>
 <td>Benjamini-Hochberg correction for multiple testing; <code>p_adj_bh</code> is the adjusted p-value.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><strong>VIF</strong></td>
 <td>variance inflation factor: how collinear a predictor is with the others in a regression. Above 5 is flagged.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><strong>Rank-biserial</strong></td>
 <td>effect size of a rank-sum test, from -1 to 1. Positive means the first group tends to be larger.</td>
 </tr>
@@ -794,6 +807,41 @@ ul.task-list li input[type="checkbox"] {
 </tbody>
 </table>
 <p>Read a change as real only where <code>same_direction</code> is TRUE and the replicates agree in size, and prefer the A site. Late time points have fewer host genes above <code>occupancy_min_gene_reads</code> (about 500 at hpi8 against about 5,800 in mock), so their ratios are noisier.</p>
+</section>
+<section id="occupancyte" class="level3">
+<h3 class="anchored" data-anchor-id="occupancyte">occupancy/te/</h3>
+<p>Only with <code>te.rna_counts</code> set. Asks whether the codons that are slow at the A site are also related to CAI and TE.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>occupancy_vs_cai_weight.tsv</code></td>
+<td>per sample and organism: Spearman correlation of the A-site occupancy and pause score of the codons with their host CAI weight (<code>n_codons</code>, <code>spearman</code>, <code>p_value</code>)</td>
+</tr>
+<tr class="even">
+<td><code>gene_slowness_scores.tsv</code></td>
+<td>per gene: <code>slowness</code>, the mean A-site pause score of its codons, using the host pause scores of the reference group for host and viral genes alike; <code>n_codons_scored</code></td>
+</tr>
+<tr class="odd">
+<td><code>slowness_vs_te_cai.tsv</code></td>
+<td>per organism and group: Spearman of slowness with CAI and with log2 TE, and the partial Spearman with log2 TE after removing the effect of CAI. <code>circular</code> is TRUE for the reference group, whose Ribo-seq reads feed both the pause scores and TE.</td>
+</tr>
+<tr class="even">
+<td><code>a_site_occupancy_vs_cai_weight.png</code>, <code>slowness_vs_log2_te.png</code></td>
+<td>the corresponding scatter plots (host)</td>
+</tr>
+</tbody>
+</table>
+<p>What it showed for the GSE60040 time course: codon-level A-site occupancy is not related to the CAI weight (rho 0.0 to 0.13, not significant), and the host slowness score has almost no relation to TE (rho within 0.03). For the viral genes a higher slowness goes with lower TE (rho -0.38 at hpi4 to hpi8, about -0.26 after removing CAI, n 150 to 190) and with lower CAI (rho -0.44). This is a correlation of codon content, not a measured elongation rate for the viral genes, and the pause scale is the host’s.</p>
 </section>
 </section>
 <section id="integration" class="level2">
