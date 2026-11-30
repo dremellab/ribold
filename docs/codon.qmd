@@ -36,6 +36,9 @@ Everything here is exploratory: associations, not causes.
 | **A-site, E-site** | the codon decoded next (A, aminoacyl-tRNA) and the codon just left (E, exit). In the tables they are the codon after and the codon before the P-site codon. |
 | **Reading frame** | which of the three positions of a codon the P-site falls on. Real translation puts most P-sites on the first position (frame 0). |
 | **Occupancy** | how many footprints sit on a codon, relative to the gene's average. Above 1 means ribosomes spend more time there, or the codon is more covered. |
+| **Pause score** | log2 of a codon's occupancy over the mean occupancy of its synonymous codons; positive means ribosomes dwell longer there than on its synonyms. It does not depend on amino acid composition. |
+| **Slowness score** | per gene, the mean A-site pause score of its codons (host scale). Higher means the gene is rich in codons that are slow at the A site. |
+| **Partial Spearman** | Spearman correlation of two values after removing the effect of a third (here CAI), to see whether a link remains. |
 | **hpi** | hours post infection (`hpi2` is 2 h). `mock` is uninfected. |
 | **Spearman rho** | rank correlation between two values, from -1 to 1. |
 | **BH** | Benjamini-Hochberg correction for multiple testing; `p_adj_bh` is the adjusted p-value. |
