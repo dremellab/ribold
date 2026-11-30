@@ -22,6 +22,46 @@ jobs:
       - name: Set up Quarto
         uses: quarto-dev/quarto-actions/setup@v2
 
+      - name: Install PyYAML for config patching
+        run: pip install PyYAML
+
+      - name: Patch docs/_quarto.yml for release
+        run: |
+          python3 - "${{ steps.version.outputs.VERSION }}" <<'PYTHON_SCRIPT'
+          import sys
+
+          import yaml
+
+          version = sys.argv[1]
+          base_url = "https://dremellab.github.io/ribold"
+          path = "docs/_quarto.yml"
+          with open(path) as f:
+              config = yaml.safe_load(f)
+
+          config["website"]["site-url"] = f"{base_url}/{version}/"
+          # mark this version "(current)" in the version menu, keeping the other entries
+          # and adding this one if it is not there yet
+          current = f"{base_url}/{version}/index.html"
+          for item in config["website"]["navbar"].get("right", []):
+              if isinstance(item, dict) and "menu" in item:
+                  order, text = [], {}
+                  for entry in item["menu"]:
+                      if entry["href"] not in text:
+                          order.append(entry["href"])
+                      text[entry["href"]] = entry["text"].replace(" (current)", "")
+                  text[current] = version
+                  if current not in order:
+                      order.append(current)
+                  item["text"] = f"Version: {version}"
+                  item["menu"] = [
+                      {"text": f"{version} (current)" if h == current else text[h], "href": h}
+                      for h in [current] + [h for h in order if h != current]
+                  ]
+          with open(path, "w") as f:
+              yaml.dump(config, f, default_flow_style=False)
+          print(f"Patched {path}: site-url={config['website']['site-url']}")
+          PYTHON_SCRIPT
+
       - name: Render site
         run: quarto render docs
 

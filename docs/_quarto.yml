@@ -11,6 +11,15 @@ website:
       - codon.qmd
       - prereq.qmd
       - help.qmd
+    right:
+      # Version menu. docs-release.yml starts from this list when it builds a tagged
+      # release: it marks the tagged version "(current)" and keeps the other entries.
+      # That patch is not committed back, so add a "<version>" entry here after each
+      # release for the dev site to link to it.
+      - text: "Version: dev"
+        menu:
+          - text: "dev (current)"
+            href: https://dremellab.github.io/ribold/dev/index.html
 
 format:
   html:

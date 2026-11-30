@@ -32,14 +32,14 @@ jobs:
           destination_dir: dev
           keep_files: true
 
-      - name: Update root redirect to dev docs
+      - name: Update root redirect to dev docs index
         run: |
           mkdir -p _root
           cat > _root/index.html << 'EOF'
           <html xmlns="http://www.w3.org/1999/xhtml">
             <head>
               <title>Redirect to dev docs</title>
-              <meta http-equiv="refresh" content="0;URL='dev/usage.html'" />
+              <meta http-equiv="refresh" content="0;URL='dev/index.html'" />
             </head>
             <body></body>
           </html>
