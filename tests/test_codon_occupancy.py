@@ -241,3 +241,19 @@ def test_codon_demand_shares_and_ratios(tmp_path):
     # hpi8 RNA demand: GCT 60, GCC 20 -> shares 0.75, 0.25; ratio to 0.5 is log2(1.5)
     assert by[("hpi8", "GCT")][5] == pytest.approx(np.log2(1.5))
     assert by[("hpi8", "GCC")][6] == pytest.approx(np.log2(0.5))
+
+
+def test_weighted_sequence_metrics(tmp_path):
+    dm = __import__("codon_demand")
+    te = tmp_path / "te.tsv"
+    te.write_text(
+        "gene_id\torganism\tgroup\tcai\tgc3\tgc\trna_mean_cpm\tribo_mean_cpm\n"
+        "v1\tHSV-1\thpi8\t0.4\t0.8\t0.6\t30\t0\n"
+        "v2\tHSV-1\thpi8\t0.8\t0.9\t0.7\t10\t5\n"
+        "v3\tHSV-1\thpi8\t0.2\t0.5\t0.5\t0\t0\n"
+    )
+    rows = {(r[0], r[1], r[2]): r for r in dm.weighted_metrics(te)}
+    cai = rows[("hpi8", "virus", "cai")]
+    assert cai[3] == 3 and cai[4] == pytest.approx((0.4 + 0.8 + 0.2) / 3)  # all ORFs, unweighted
+    assert cai[5] == 2 and cai[6] == pytest.approx((0.4 * 30 + 0.8 * 10) / 40)
+    assert cai[7] == 1 and cai[8] == pytest.approx(0.8)

@@ -22,7 +22,8 @@ Writes into --outdir:
   host_virus_codon_demand.tsv      per group and codon: viral share of the demand, RNA and Ribo weighted, and per-group totals
   codon_supply_demand_ratios.tsv   supply, demand shares, ratios and synonymous shift per group and codon
   demand_occupancy_correlations.tsv  Spearman of the ratios with A-site occupancy and pause score
-  viral_share_of_demand.png, supply_vs_demand.png, ratio_vs_pause_score.png
+  weighted_sequence_metrics.tsv    per group and organism: mean CAI, GC3 and GC over genes, unweighted and weighted by RNA and Ribo-seq CPM
+  viral_share_of_demand.png, supply_vs_demand.png, ratio_vs_pause_score.png, weighted_cai_gc3.png
 """
 from __future__ import annotations
 
@@ -65,6 +66,41 @@ def demand(te_file: Path, counts_file: Path):
                     dem[(w, r["group"], org)][cod] += k * v
                     dem[(w, r["group"], "combined")][cod] += k * v
     return dem
+
+
+METRICS = ("cai", "gc3", "gc")
+
+
+def weighted_metrics(te_file: Path):
+    """Per (group, organism, metric): gene count, unweighted mean and CPM-weighted means.
+
+    Every gene in the TE matrix is used (all viral ORFs). A gene enters a weighted mean only when
+    its CPM is above 0; the weighted means answer what the cell is translating, the unweighted
+    mean treats every ORF alike.
+    """
+    acc = defaultdict(lambda: {"n": 0, "sum": 0.0, "rna": [0.0, 0.0, 0], "ribo": [0.0, 0.0, 0]})
+    for r in read_tsv(te_file):
+        org = org_name(r["organism"])
+        for m in METRICS:
+            x = num(r[m])
+            if x is None:
+                continue
+            a = acc[(r["group"], org, m)]
+            a["n"] += 1
+            a["sum"] += x
+            for w, col in WEIGHTS:
+                v = num(r[col])
+                if v and v > 0:
+                    a[w][0] += v * x
+                    a[w][1] += v
+                    a[w][2] += 1
+    rows = []
+    for (g, org, m), a in acc.items():
+        rows.append(
+            [g, org, m, a["n"], a["sum"] / a["n"]]
+            + [x for w in ("rna", "ribo") for x in (a[w][2], a[w][0] / a[w][1] if a[w][1] else None)]
+        )
+    return rows
 
 
 def shares(d: dict[str, float]) -> dict[str, float]:
@@ -192,8 +228,37 @@ def main(argv: list[str] | None = None) -> int:
     )
     hdr, link = occupancy_link(a.by_sample, rr, groups)
     write_rows(a.outdir / "demand_occupancy_correlations.tsv", hdr, link)
+    wm = weighted_metrics(a.te_matrix)
+    order = {g: i for i, g in enumerate(groups)}
+    wm.sort(key=lambda r: (order.get(r[0], 99), r[1], METRICS.index(r[2])))
+    write_rows(
+        a.outdir / "weighted_sequence_metrics.tsv",
+        ["group", "organism", "metric", "n_genes", "mean_unweighted", "n_expressed_rna", "mean_rna_weighted", "n_expressed_ribo", "mean_ribo_weighted"],
+        wm,
+    )
+    weighted_plot(wm, groups, a.outdir)
     plots(hv, rr, supply, a.by_sample, groups, a.reference_group, a.outdir)
     return 0
+
+
+def weighted_plot(wm, groups, outdir: Path) -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(1, 2, figsize=(7.5, 3.2))
+    val = {(r[0], r[1], r[2]): r for r in wm}
+    for ax, m in zip(axes, ("cai", "gc3")):
+        for org, col in (("host", "#4C78A8"), ("virus", "#E45756")):
+            for idx, ls, lab in ((6, "-", "RNA-weighted"), (8, "--", "Ribo-weighted")):
+                xs = [g for g in groups if val.get((g, org, m)) and val[(g, org, m)][idx] is not None]
+                ax.plot(xs, [val[(g, org, m)][idx] for g in xs], "o" + ls, color=col, ms=4, label=f"{org} {lab}")
+        ax.set_ylabel(f"mean {m.upper()}")
+    axes[0].legend(frameon=False, fontsize=6)
+    fig.tight_layout()
+    fig.savefig(outdir / "weighted_cai_gc3.png", dpi=150)
+    plt.close(fig)
 
 
 def plots(hv, rr, supply, by_sample: Path, groups, reference, outdir: Path) -> None:

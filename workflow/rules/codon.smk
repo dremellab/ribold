@@ -38,6 +38,8 @@ CODON_DEMAND_FILES = [
     "viral_share_of_demand.png",
     "supply_vs_demand.png",
     "ratio_vs_pause_score.png",
+    "weighted_sequence_metrics.tsv",
+    "weighted_cai_gc3.png",
 ]
 CODON_SEQ_PLOTS = [
     "codon_frequency_host_vs_virus",
