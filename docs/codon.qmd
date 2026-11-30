@@ -176,6 +176,11 @@ How it is calculated:
    in the host genes, and separately in the viral genes.
 5. The A-site occupancy of a codon is the P-site density one codon earlier; the E-site, one codon later.
 
+**Use the A site as the main readout.** In the GSE60040 time course, the A-site occupancy of
+host genes agreed best between samples (Spearman 0.84 to 0.92 over 160 genes). The P and E
+values agreed much less, because they mostly echo the neighbouring codon's density. Report P
+and E as secondary.
+
 Why not riboWaltz's own codon counts: the transcriptome BAM repeats a read on every overlapping
 transcript model, which multiplies viral reads about four times and mixes reading frames.
 
@@ -191,6 +196,8 @@ translation efficiency.
 | `offset_from_5` | the riboWaltz offset used for that length; NA if it has none (those reads are dropped) |
 | `n_reads` | unique alignments of that length |
 | `n_psites_used` | P-sites obtained from them |
+| `n_cds_psites` | of those, P-sites inside a CDS |
+| `frame0_fraction` | share of the CDS P-sites in frame, for this length. Lengths that fit the offset give 0.7 or more; a length with a low value (or two competing frames) is adding noise. |
 
 ### gene_psite_frames.tsv
 
@@ -226,6 +233,8 @@ One row per organism, site and codon.
 
 Table of `metric` and `value`: `cds_models` (CDSs used), `cds_without_matching_transcript`,
 `unique_reads_considered`, `psites_used`, `psites_in_cds`, `frame0_fraction_all_genes`,
+`weak_periodicity` (`TRUE` if `frame0_fraction_all_genes` is below `occupancy_min_frame0`, default 0.6;
+the sample is still processed, so check the flagged ones before comparing groups),
 `ambiguous_frame0_psites` (P-sites in frame for more than one overlapping CDS),
 `genes_above_min_reads` and the same for host and virus. A sample with too few reads
 has empty tables here and in the others.

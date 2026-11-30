@@ -156,6 +156,7 @@ rule codon_occupancy:
         min_gene_reads=config["codon"].get("occupancy_min_gene_reads", 100),
         excl_start=config["codon"].get("occupancy_excl_start", 10),
         excl_end=config["codon"].get("occupancy_excl_end", 5),
+        min_frame0=config["codon"].get("occupancy_min_frame0", 0.6),
     threads: _get_threads("codon_occupancy", profile_config)
     resources:
         runtime=lambda wildcards, attempt: _get_runtime_with_retries("codon_occupancy", profile_config, attempt),
@@ -180,5 +181,6 @@ rule codon_occupancy:
             --min-gene-reads {params.min_gene_reads} \
             --excl-start {params.excl_start} \
             --excl-end {params.excl_end} \
+            --min-frame0 {params.min_frame0} \
             --outdir {params.outdir}
         """

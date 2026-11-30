@@ -128,3 +128,35 @@ def test_main_with_no_usable_reads_writes_empty_tables(tmp_path, monkeypatch):
     assert len((out / "codon_occupancy.tsv").read_text().splitlines()) == 1  # header only
     summary = dict(line.split("\t") for line in (out / "run_summary.tsv").read_text().splitlines()[1:])
     assert summary["psites_in_cds"] == "0" and summary["frame0_fraction_all_genes"] == "NA"
+    assert summary["weak_periodicity"] == "NA"
+
+
+def test_frac():
+    assert co.frac([6, 2, 2]) == pytest.approx(0.6)
+    assert co.frac([0, 0, 0]) is None
+
+
+def test_main_per_length_frames_and_weak_flag(tmp_path, monkeypatch):
+    from collections import Counter
+
+    cds = tmp_path / "seq"
+    cds.mkdir()
+    (cds / "cds_sequences.fasta").write_text(">g1\n" + "ATGGCT" * 20 + "\n")
+    gtf = tmp_path / "a.gtf"
+    gtf.write_text('c\tx\tCDS\t1\t120\t.\t+\t0\tgene_id "g1"; transcript_id "t1";\n')
+    offsets = tmp_path / "o.tsv"
+    offsets.write_text("length\tcorrected_offset_from_5\n28\t12\n29\t12\n")
+    # length 28: all in frame; length 29: spread over all three frames
+    by_len = {28: Counter({("c", "+", 30): 6}), 29: Counter({("c", "+", 60): 2, ("c", "+", 61): 2, ("c", "+", 62): 2})}
+    monkeypatch.setattr(co, "count_psites", lambda bam, off: (by_len, Counter({28: 6, 29: 6}), Counter({28: 6, 29: 6})))
+    out = tmp_path / "out"
+    co.main(["--bam", "x.bam", "--offsets", str(offsets), "--cds-dir", str(cds), "--gtf", str(gtf), "--outdir", str(out)])
+    rows = [l.split("\t") for l in (out / "footprint_length_distribution.tsv").read_text().splitlines()[1:]]
+    by = {r[0]: r for r in rows}
+    assert float(by["28"][5]) == 1.0 and float(by["29"][5]) == pytest.approx(1 / 3)
+    summary = dict(l.split("\t") for l in (out / "run_summary.tsv").read_text().splitlines()[1:])
+    assert float(summary["frame0_fraction_all_genes"]) == pytest.approx(8 / 12)
+    assert summary["weak_periodicity"] == "FALSE"
+    co.main(["--bam", "x.bam", "--offsets", str(offsets), "--cds-dir", str(cds), "--gtf", str(gtf), "--outdir", str(out), "--min-frame0", "0.7"])
+    summary = dict(l.split("\t") for l in (out / "run_summary.tsv").read_text().splitlines()[1:])
+    assert summary["weak_periodicity"] == "TRUE"

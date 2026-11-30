@@ -32,7 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Module A CDSs and writes in-frame codon counts, per-gene reading-frame counts,
   and pooled P-, A- and E-site codon occupancy with a pause score to
   `results/codon_analysis/occupancy/<sample>/`. New optional keys
-  `codon.occupancy_min_gene_reads`, `occupancy_excl_start` and `occupancy_excl_end`.
+  `codon.occupancy_min_gene_reads`, `occupancy_excl_start`, `occupancy_excl_end` and
+  `occupancy_min_frame0`. `footprint_length_distribution.tsv` reports the in-frame share
+  per footprint length, and `run_summary.tsv` flags samples with weak periodicity.
 - Codon usage analysis (#10, #11, #13): with the new `codon.counts` option
   pointing at HAROLD's `results/counts/cds_counts_matrix.tsv`, the new
   `codon_sequence_usage` rule extracts the host and viral CDSs and writes

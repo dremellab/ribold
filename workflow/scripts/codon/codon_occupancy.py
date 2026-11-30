@@ -8,11 +8,11 @@ offset % 3 the reading frame). Codon counts use in-frame (frame 0) P-sites; all 
 are written to gene_psite_frames.tsv for QC. The A-site codon is the one after the P-site codon.
 
 Writes into --outdir:
-  footprint_length_distribution.tsv  reads per length, the offset used and reads kept
+  footprint_length_distribution.tsv  reads per length, the offset used, reads kept and in-frame share
   gene_psite_frames.tsv              per gene P-sites in the CDS by frame
   gene_codon_psite_counts.tsv        in-frame P-site counts per codon for genes above the threshold
   codon_occupancy.tsv                pooled relative occupancy per organism, site and codon
-  run_summary.tsv                    counts for the run
+  run_summary.tsv                    counts for the run and the weak_periodicity flag
 """
 from __future__ import annotations
 
@@ -174,11 +174,11 @@ class Index:
 # ------------------------------------------------------------------ counting
 
 
-def count_psites(bam: Path, offsets: dict[int, int]) -> tuple[Counter, Counter, Counter]:
-    """P-site positions (chrom, strand, pos0) from unique alignments, plus length tallies."""
+def count_psites(bam: Path, offsets: dict[int, int]) -> tuple[dict[int, Counter], Counter, Counter]:
+    """P-site positions (chrom, strand, pos0) per footprint length from unique alignments, plus length tallies."""
     import pysam
 
-    sites: Counter = Counter()
+    sites: dict[int, Counter] = defaultdict(Counter)
     seen: Counter = Counter()
     kept: Counter = Counter()
     with pysam.AlignmentFile(str(bam), "rb") as fh:
@@ -196,7 +196,7 @@ def count_psites(bam: Path, offsets: dict[int, int]) -> tuple[Counter, Counter, 
             if pos is None:
                 continue
             kept[n] += 1
-            sites[(r.reference_name, "-" if r.is_reverse else "+", pos)] += 1
+            sites[n][(r.reference_name, "-" if r.is_reverse else "+", pos)] += 1
     return sites, seen, kept
 
 
@@ -284,6 +284,11 @@ def fmt(x) -> str:
     return f"{x:.6g}" if isinstance(x, float) else str(x)
 
 
+def frac(f: list[int]) -> float | None:
+    """In-frame (frame 0) share of a [frame0, frame1, frame2] tally."""
+    return f[0] / sum(f) if sum(f) else None
+
+
 def write_rows(path: Path, header: list[str], rows: list[list]) -> None:
     with open(path, "w") as fh:
         fh.write("\t".join(header) + "\n")
@@ -303,6 +308,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--min-gene-reads", type=int, default=100)
     ap.add_argument("--excl-start", type=int, default=10, help="codons skipped after the start codon")
     ap.add_argument("--excl-end", type=int, default=5, help="codons skipped before the end")
+    ap.add_argument("--min-frame0", type=float, default=0.6, help="in-frame share below which the sample is flagged weak_periodicity")
     ap.add_argument("--outdir", required=True, type=Path)
     a = ap.parse_args(argv)
     a.outdir.mkdir(parents=True, exist_ok=True)
@@ -312,13 +318,29 @@ def main(argv: list[str] | None = None) -> int:
     seqs = {g: s for g, s in seqs.items() if g in models}
     index = Index(models)
     offsets = read_offsets(a.offsets, a.len_min, a.len_max)
-    sites, seen, kept = count_psites(a.bam, offsets)
-    frames, codons, ambiguous = assign(sites, models, index)
+    sites_by_len, seen, kept = count_psites(a.bam, offsets)
+    frames: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0])
+    codons: dict[str, np.ndarray] = {}
+    ambiguous = 0
+    len_frames: dict[int, list[int]] = {}
+    for n in sorted(sites_by_len):  # one pass per length keeps the per-length frame tallies
+        f_n, c_n, amb_n = assign(sites_by_len[n], models, index)
+        ambiguous += amb_n
+        len_frames[n] = [sum(f[i] for f in f_n.values()) for i in range(3)]
+        for gid, f in f_n.items():
+            for i in range(3):
+                frames[gid][i] += f[i]
+        for gid, c in c_n.items():
+            codons[gid] = codons[gid] + c if gid in codons else c
 
     write_rows(
         a.outdir / "footprint_length_distribution.tsv",
-        ["length", "offset_from_5", "n_reads", "n_psites_used"],
-        [[n, offsets.get(n), seen[n], kept[n]] for n in sorted(seen) if a.len_min <= n <= a.len_max],
+        ["length", "offset_from_5", "n_reads", "n_psites_used", "n_cds_psites", "frame0_fraction"],
+        [
+            [n, offsets.get(n), seen[n], kept[n], sum(len_frames.get(n, [0])), frac(len_frames.get(n, [0, 0, 0]))]
+            for n in sorted(seen)
+            if a.len_min <= n <= a.len_max
+        ],
     )
     organism = lambda g: "virus" if a.virus_prefix and g.startswith(a.virus_prefix) else "host"  # noqa: E731
     rows = []
@@ -356,13 +378,15 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     in_cds = sum(sum(f) for f in frames.values())
+    frame0 = sum(f[0] for f in frames.values()) / in_cds if in_cds else None
     summary = [
         ["cds_models", len(models)],
         ["cds_without_matching_transcript", missing],
         ["unique_reads_considered", sum(seen.values())],
         ["psites_used", sum(kept.values())],
         ["psites_in_cds", in_cds],
-        ["frame0_fraction_all_genes", sum(f[0] for f in frames.values()) / in_cds if in_cds else None],
+        ["frame0_fraction_all_genes", frame0],
+        ["weak_periodicity", None if frame0 is None else str(frame0 < a.min_frame0).upper()],
         ["ambiguous_frame0_psites", ambiguous],
         ["genes_above_min_reads", len(keep)],
         ["genes_above_min_reads_host", sum(1 for g in keep if organism(g) == "host")],
