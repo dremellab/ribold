@@ -877,6 +877,14 @@ ul.task-list li input[type="checkbox"] {
 <td>Spearman correlation of the ratios with host and viral A-site occupancy and pause score (mean of the replicates)</td>
 </tr>
 <tr class="odd">
+<td><code>weighted_sequence_metrics.tsv</code></td>
+<td>per group, organism (<code>host</code>, <code>virus</code>) and metric (<code>cai</code>, <code>gc3</code>, <code>gc</code>): <code>n_genes</code> (all genes, all viral ORFs), <code>mean_unweighted</code>, and the mean weighted by RNA CPM (<code>mean_rna_weighted</code>) and by Ribo-seq CPM (<code>mean_ribo_weighted</code>), with the number of genes expressed (CPM above 0) in each. The weighted means show what the cell is translating at each time point; the unweighted mean treats every ORF alike.</td>
+</tr>
+<tr class="even">
+<td><code>weighted_cai_gc3.png</code></td>
+<td>weighted mean CAI and GC3 of host and viral genes over the time course</td>
+</tr>
+<tr class="odd">
 <td><code>viral_share_of_demand.png</code>, <code>supply_vs_demand.png</code>, <code>ratio_vs_pause_score.png</code></td>
 <td>viral share over the time course; demand against supply at the last group; synonymous shift against viral A-site pause score</td>
 </tr>
