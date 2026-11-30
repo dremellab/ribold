@@ -35,6 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `codon.occupancy_min_gene_reads`, `occupancy_excl_start`, `occupancy_excl_end` and
   `occupancy_min_frame0`. `footprint_length_distribution.tsv` reports the in-frame share
   per footprint length, and `run_summary.tsv` flags samples with weak periodicity.
+- A-site occupancy vs CAI and TE (#12): with `te.rna_counts` set, the new
+  `codon_occupancy_te` rule writes `occupancy/te/`: codon-level correlation of
+  A-site occupancy with CAI weights, a per-gene slowness score (mean A-site pause
+  score of its codons, host scale) and its correlation with CAI and log2 TE,
+  also after removing CAI.
 - Codon occupancy across samples (#12): the new `codon_occupancy_aggregate`
   rule joins the per-sample tables into `occupancy/aggregate/` and compares
   each group with `codon.occupancy_reference_group` (default `mock`) within
