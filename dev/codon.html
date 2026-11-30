@@ -163,6 +163,15 @@ ul.task-list li input[type="checkbox"] {
   <li><a href="#host_vs_virus_composition.tsv" id="toc-host_vs_virus_composition.tsv" class="nav-link" data-scroll-target="#host_vs_virus_composition.tsv">host_vs_virus_composition.tsv</a></li>
   <li><a href="#plots" id="toc-plots" class="nav-link" data-scroll-target="#plots">plots/</a></li>
   </ul></li>
+  <li><a href="#occupancy" id="toc-occupancy" class="nav-link" data-scroll-target="#occupancy">occupancy/</a>
+  <ul class="collapse">
+  <li><a href="#footprint_length_distribution.tsv" id="toc-footprint_length_distribution.tsv" class="nav-link" data-scroll-target="#footprint_length_distribution.tsv">footprint_length_distribution.tsv</a></li>
+  <li><a href="#gene_psite_frames.tsv" id="toc-gene_psite_frames.tsv" class="nav-link" data-scroll-target="#gene_psite_frames.tsv">gene_psite_frames.tsv</a></li>
+  <li><a href="#gene_codon_psite_counts.tsv" id="toc-gene_codon_psite_counts.tsv" class="nav-link" data-scroll-target="#gene_codon_psite_counts.tsv">gene_codon_psite_counts.tsv</a></li>
+  <li><a href="#codon_occupancy.tsv" id="toc-codon_occupancy.tsv" class="nav-link" data-scroll-target="#codon_occupancy.tsv">codon_occupancy.tsv</a></li>
+  <li><a href="#run_summary.tsv" id="toc-run_summary.tsv" class="nav-link" data-scroll-target="#run_summary.tsv">run_summary.tsv</a></li>
+  <li><a href="#occupancyaggregate" id="toc-occupancyaggregate" class="nav-link" data-scroll-target="#occupancyaggregate">occupancy/aggregate/</a></li>
+  </ul></li>
   <li><a href="#integration" id="toc-integration" class="nav-link" data-scroll-target="#integration">integration/</a>
   <ul class="collapse">
   <li><a href="#gene_codon_te_matrix.tsv" id="toc-gene_codon_te_matrix.tsv" class="nav-link" data-scroll-target="#gene_codon_te_matrix.tsv">gene_codon_TE_matrix.tsv</a></li>
@@ -203,6 +212,7 @@ ul.task-list li input[type="checkbox"] {
 <pre class="text"><code>results/codon_analysis/
 ├── sequence_based/     codon usage of host and viral CDSs, from the sequences alone
 │   └── plots/          6 PNG figures
+├── occupancy/&lt;sample&gt;/ codon occupancy from the Ribo-seq P-sites, one folder per sample
 └── integration/        codon usage vs translation efficiency (needs te.rna_counts)</code></pre>
 <p>All tables are tab-separated. Gene IDs are the Ensembl IDs of the host annotation and the viral IDs of the quantification GTF (prefix <code>KT899744delRR_</code> for the default virus). Everything here is exploratory: associations, not causes.</p>
 <section id="terms" class="level2">
@@ -258,6 +268,22 @@ ul.task-list li input[type="checkbox"] {
 <tr class="odd">
 <td><strong>TE</strong></td>
 <td>translation efficiency: Ribo-seq CPM divided by RNA-seq CPM for a gene (see <a href="./outputs.html">Outputs</a>). <code>log2_te</code> is its log2.</td>
+</tr>
+<tr class="even">
+<td><strong>P-site</strong></td>
+<td>the position inside the ribosome where the peptidyl-tRNA sits. It is found from a footprint’s 5’ end plus an offset that depends on the footprint length.</td>
+</tr>
+<tr class="odd">
+<td><strong>A-site, E-site</strong></td>
+<td>the codon decoded next (A, aminoacyl-tRNA) and the codon just left (E, exit). In the tables they are the codon after and the codon before the P-site codon.</td>
+</tr>
+<tr class="even">
+<td><strong>Reading frame</strong></td>
+<td>which of the three positions of a codon the P-site falls on. Real translation puts most P-sites on the first position (frame 0).</td>
+</tr>
+<tr class="odd">
+<td><strong>Occupancy</strong></td>
+<td>how many footprints sit on a codon, relative to the gene’s average. Above 1 means ribosomes spend more time there, or the codon is more covered.</td>
 </tr>
 <tr class="even">
 <td><strong>hpi</strong></td>
@@ -585,6 +611,189 @@ ul.task-list li input[type="checkbox"] {
 </tr>
 </tbody>
 </table>
+</section>
+</section>
+<section id="occupancy" class="level2">
+<h2 class="anchored" data-anchor-id="occupancy">occupancy/</h2>
+<p>Where ribosomes sit on each codon, from the Ribo-seq reads (Module B). One folder per sample, <code>results/codon_analysis/occupancy/&lt;sample&gt;/</code>. Only available when <code>codon.counts</code> is set, since it reuses the CDSs of <code>sequence_based/</code>.</p>
+<p>How it is calculated:</p>
+<ol type="1">
+<li>Each uniquely aligned read from the genome BAM (<code>Aligned.sortedByCoord.out.bam</code>) with a footprint length that has a riboWaltz offset (<code>ribowaltz/&lt;sample&gt;/&lt;sample&gt;.psite_offsets.tsv</code>) gives one P-site: the base <code>offset</code> bases in from the read’s 5’ end, following splice junctions. Reads on the opposite strand of the CDS are ignored.</li>
+<li>The P-site is placed in the CDS of each gene it falls in (the CDS used for the sequence-based tables): the codon number and the reading frame. Overlapping viral ORFs can each claim a P-site, but only when it is in frame for that ORF.</li>
+<li>Counts use P-sites in frame 0. All three frames are kept in <code>gene_psite_frames.tsv</code> as a quality check.</li>
+<li>For genes with at least <code>occupancy_min_gene_reads</code> in-frame P-sites, the count at each codon is divided by the gene’s mean count over its codons (the first <code>occupancy_excl_start</code> and last <code>occupancy_excl_end</code> codons are skipped, since start and stop codons accumulate ribosomes). A codon’s occupancy is the mean of this relative density over all its occurrences in the host genes, and separately in the viral genes.</li>
+<li>The A-site occupancy of a codon is the P-site density one codon earlier; the E-site, one codon later.</li>
+</ol>
+<p><strong>Use the A site as the main readout.</strong> In the GSE60040 time course, the A-site occupancy of host genes agreed best between samples (Spearman 0.84 to 0.92 over 160 genes). The P and E values agreed much less, because they mostly echo the neighbouring codon’s density. Report P and E as secondary.</p>
+<p>Why not riboWaltz’s own codon counts: the transcriptome BAM repeats a read on every overlapping transcript model, which multiplies viral reads about four times and mixes reading frames.</p>
+<p>A higher occupancy can mean slower elongation, but also other things (for example how well the codon is covered or digested). Treat it as exploratory; it says nothing by itself about translation efficiency.</p>
+<section id="footprint_length_distribution.tsv" class="level3">
+<h3 class="anchored" data-anchor-id="footprint_length_distribution.tsv">footprint_length_distribution.tsv</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>length</code></td>
+<td>footprint length in nucleotides</td>
+</tr>
+<tr class="even">
+<td><code>offset_from_5</code></td>
+<td>the riboWaltz offset used for that length; NA if it has none (those reads are dropped)</td>
+</tr>
+<tr class="odd">
+<td><code>n_reads</code></td>
+<td>unique alignments of that length</td>
+</tr>
+<tr class="even">
+<td><code>n_psites_used</code></td>
+<td>P-sites obtained from them</td>
+</tr>
+<tr class="odd">
+<td><code>n_cds_psites</code></td>
+<td>of those, P-sites inside a CDS</td>
+</tr>
+<tr class="even">
+<td><code>frame0_fraction</code></td>
+<td>share of the CDS P-sites in frame, for this length. Lengths that fit the offset give 0.7 or more; a length with a low value (or two competing frames) is adding noise.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="gene_psite_frames.tsv" class="level3">
+<h3 class="anchored" data-anchor-id="gene_psite_frames.tsv">gene_psite_frames.tsv</h3>
+<p>One row per gene with at least one P-site in its CDS.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>gene_id</code>, <code>organism</code></td>
+<td>gene, and <code>host</code> or <code>virus</code></td>
+</tr>
+<tr class="even">
+<td><code>n_cds_psites</code></td>
+<td>P-sites inside the CDS</td>
+</tr>
+<tr class="odd">
+<td><code>frame0</code>, <code>frame1</code>, <code>frame2</code></td>
+<td>of those, on each position of the codon</td>
+</tr>
+<tr class="even">
+<td><code>frame0_fraction</code></td>
+<td><code>frame0</code> / <code>n_cds_psites</code>; about 0.7 for good data, close to 0.33 means no periodicity</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="gene_codon_psite_counts.tsv" class="level3">
+<h3 class="anchored" data-anchor-id="gene_codon_psite_counts.tsv">gene_codon_psite_counts.tsv</h3>
+<p>In-frame P-site counts per codon, for the genes with at least <code>occupancy_min_gene_reads</code>. Columns: <code>gene_id</code>, <code>organism</code>, then the 61 sense codons and the 3 stop codons.</p>
+</section>
+<section id="codon_occupancy.tsv" class="level3">
+<h3 class="anchored" data-anchor-id="codon_occupancy.tsv">codon_occupancy.tsv</h3>
+<p>One row per organism, site and codon.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>organism</code></td>
+<td><code>host</code> or <code>virus</code> (pooled over the genes used)</td>
+</tr>
+<tr class="even">
+<td><code>site</code></td>
+<td><code>P</code>, <code>A</code> or <code>E</code></td>
+</tr>
+<tr class="odd">
+<td><code>codon</code>, <code>amino_acid</code></td>
+<td>the codon and its amino acid</td>
+</tr>
+<tr class="even">
+<td><code>n_occurrences</code></td>
+<td>occurrences of the codon in the genes and positions used</td>
+</tr>
+<tr class="odd">
+<td><code>raw_count</code></td>
+<td>footprints summed over those occurrences</td>
+</tr>
+<tr class="even">
+<td><code>occupancy</code></td>
+<td>mean relative density; 1 is the gene average</td>
+</tr>
+<tr class="odd">
+<td><code>pause_score</code></td>
+<td>log2 of the codon’s occupancy over the mean occupancy of its synonymous codons; positive means ribosomes dwell longer than on its synonyms. NA for Met, Trp and stop codons.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="run_summary.tsv" class="level3">
+<h3 class="anchored" data-anchor-id="run_summary.tsv">run_summary.tsv</h3>
+<p>Table of <code>metric</code> and <code>value</code>: <code>cds_models</code> (CDSs used), <code>cds_without_matching_transcript</code>, <code>unique_reads_considered</code>, <code>psites_used</code>, <code>psites_in_cds</code>, <code>frame0_fraction_all_genes</code>, <code>weak_periodicity</code> (<code>TRUE</code> if <code>frame0_fraction_all_genes</code> is below <code>occupancy_min_frame0</code>, default 0.6; the sample is still processed, so check the flagged ones before comparing groups), <code>ambiguous_frame0_psites</code> (P-sites in frame for more than one overlapping CDS), <code>genes_above_min_reads</code> and the same for host and virus. A sample with too few reads has empty tables here and in the others.</p>
+</section>
+<section id="occupancyaggregate" class="level3">
+<h3 class="anchored" data-anchor-id="occupancyaggregate">occupancy/aggregate/</h3>
+<p>Joins the per-sample tables. The replicates are <strong>not pooled</strong>: in the GSE60040 time course the difference between replicates was as large as the difference between groups, so each group is compared with the reference group (<code>codon.occupancy_reference_group</code>, default <code>mock</code>) of the same replicate. The replicate is the number in a <code>_rep&lt;N&gt;</code> sample name suffix.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>occupancy_by_sample.tsv</code></td>
+<td>every sample’s <code>codon_occupancy.tsv</code> rows with <code>sample</code>, <code>group</code>, <code>replicate</code> and the sample’s <code>weak_periodicity</code> flag</td>
+</tr>
+<tr class="even">
+<td><code>occupancy_vs_reference.tsv</code></td>
+<td>per group, organism, site and codon: <code>log2_ratio_rep&lt;N&gt;</code> (group over reference occupancy in that replicate), <code>n_replicates</code>, <code>mean_log2_ratio</code>, and <code>same_direction</code> (TRUE when all replicates change the same way)</td>
+</tr>
+<tr class="odd">
+<td><code>replicate_concordance.tsv</code></td>
+<td>per group, organism and site: Spearman correlation of codon occupancy between two replicates (<code>n_codons</code>, <code>spearman</code>)</td>
+</tr>
+<tr class="even">
+<td><code>a_site_replicate_scatter.png</code></td>
+<td>host A-site occupancy, replicate 1 against 2, one panel per group</td>
+</tr>
+<tr class="odd">
+<td><code>a_site_log2fc_heatmap.png</code></td>
+<td>host A-site mean log2 ratio to the reference group, codons ordered by amino acid</td>
+</tr>
+</tbody>
+</table>
+<p>Read a change as real only where <code>same_direction</code> is TRUE and the replicates agree in size, and prefer the A site. Late time points have fewer host genes above <code>occupancy_min_gene_reads</code> (about 500 at hpi8 against about 5,800 in mock), so their ratios are noisier.</p>
 </section>
 </section>
 <section id="integration" class="level2">

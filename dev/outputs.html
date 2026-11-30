@@ -223,6 +223,11 @@ ul.task-list li input[type="checkbox"] {
     │   │   ├── host_vs_virus_codon_usage.tsv, host_vs_virus_gene_metrics.tsv
     │   │   ├── host_vs_virus_composition.tsv
     │   │   └── plots/                    six PNG figures
+    │   ├── occupancy/&lt;sample&gt;/           codon occupancy from Ribo-seq P-sites, per sample
+    │   │   ├── footprint_length_distribution.tsv, gene_psite_frames.tsv
+    │   │   ├── gene_codon_psite_counts.tsv, codon_occupancy.tsv
+    │   │   └── run_summary.tsv
+    │   ├── occupancy/aggregate/          samples joined, groups compared within replicate
     │   └── integration/                  codon usage vs TE; with te.rna_counts also set
     ├── multiqc/multiqc_report.html
     └── logs/{rule}/                      per-rule logs</code></pre>
