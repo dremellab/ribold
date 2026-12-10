@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Outputs – RIBOLD</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-44f7b187718e43abfea0560aa82c1a71.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">RIBOLD</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./usage.html"> 
+<span class="menu-text">Usage</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./inputs.html"> 
+<span class="menu-text">Inputs</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="./outputs.html" aria-current="page"> 
+<span class="menu-text">Outputs</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./codon.html"> 
+<span class="menu-text">Codon usage outputs</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./prereq.html"> 
+<span class="menu-text">Prerequisites</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./help.html"> 
+<span class="menu-text">Help</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-version-1.0.0" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Version: 1.0.0</span>
+    </a>
+    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="nav-menu-version-1.0.0">    
+        <li>
+    <a class="dropdown-item" href="https://dremellab.github.io/ribold/1.0.0/index.html">
+ <span class="dropdown-text">1.0.0 (current)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://dremellab.github.io/ribold/dev/index.html">
+ <span class="dropdown-text">dev</span></a>
+  </li>  
+    </ul>
+  </li>
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#layout" id="toc-layout" class="nav-link active" data-scroll-target="#layout">Layout</a></li>
+  <li><a href="#count-matrix" id="toc-count-matrix" class="nav-link" data-scroll-target="#count-matrix">Count matrix</a></li>
+  <li><a href="#ribowaltz-qc" id="toc-ribowaltz-qc" class="nav-link" data-scroll-target="#ribowaltz-qc">riboWaltz QC</a></li>
+  <li><a href="#alignment-summary" id="toc-alignment-summary" class="nav-link" data-scroll-target="#alignment-summary">Alignment summary</a></li>
+  <li><a href="#translation-efficiency" id="toc-translation-efficiency" class="nav-link" data-scroll-target="#translation-efficiency">Translation efficiency</a></li>
+  <li><a href="#multiqc" id="toc-multiqc" class="nav-link" data-scroll-target="#multiqc">MultiQC</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Outputs</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="layout" class="level2">
+<h2 class="anchored" data-anchor-id="layout">Layout</h2>
+<pre class="text"><code>WORKDIR/
+├── config.yaml, samples.tsv, config/rivanna/
+├── pipeline.{running,completed,failed,canceled}, pipeline.status.json
+├── logs/                                 SLURM logs of the head job and each rule
+├── ref/                                  built once per workdir
+│   ├── star_index/                       STAR index of host + additives + viruses (no GTF; GTF added at mapping)
+│   ├── ref.gtf                           host GTF plus additive/viral GTFs (exons copied as CDS where missing)
+│   ├── ref.fixed.gtf                     cleaned ref.gtf used by STAR, featureCounts, riboWaltz
+│   ├── contaminants.fa, contaminants.*.bt2   contaminant FASTA and bowtie2 index
+│   └── ribowaltz_annotation.tsv          transcript UTR/CDS lengths for riboWaltz
+└── results/
+    ├── {sample}/
+    │   ├── fastqc/                       FastQC of the raw reads
+    │   ├── trim/                         {sample}.fastp.{html,json} (trimmed FASTQ is temporary)
+    │   ├── contaminants/                 {sample}.clean.fastq.gz, {sample}.bowtie2.log
+    │   └── star/                         {sample}.Aligned.sortedByCoord.out.bam(.bai)
+    │                                     {sample}.Aligned.toTranscriptome.out.bam
+    │                                     {sample}.Log.final.out, {sample}.ReadsPerGene.out.tab
+    │                                     {sample}.idxstats.tsv (mapped reads per contig)
+    ├── counts/
+    │   ├── ribold_cds_counts.tsv
+    │   └── ribold_cds_counts.featureCounts.summary
+    ├── ribowaltz/{sample}/
+    ├── alignmentqc/
+    │   ├── alignment_summary.tsv         reads left after each step, per sample
+    │   └── alignment_summary_mqc.tsv     key columns, shown in MultiQC
+    ├── te/                               only with te.rna_counts set
+    │   ├── te_by_group.tsv               TE per gene and paired group (long format)
+    │   ├── te_matrix.tsv                 TE per gene, one column per paired group
+    │   └── te_pairing.log                groups paired or skipped, genes with TE
+    ├── codon_analysis/                   only with codon.counts set
+    │   ├── sequence_based/               codon usage of host and viral CDSs
+    │   │   ├── cds_sequences.fasta, cds_validation.tsv
+    │   │   ├── gene_codon_counts.tsv     all 64 codons, stops included
+    │   │   ├── gene_codon_frequencies.tsv, gene_rscu.tsv
+    │   │   ├── gene_amino_acid_composition.tsv
+    │   │   ├── gene_gc_content.tsv       length (nt and codons), GC, GC3
+    │   │   ├── gene_cai.tsv, codon_reference_weights.tsv
+    │   │   ├── cai_reference_sensitivity.tsv
+    │   │   ├── host_vs_virus_codon_usage.tsv, host_vs_virus_gene_metrics.tsv
+    │   │   ├── host_vs_virus_composition.tsv
+    │   │   └── plots/                    six PNG figures
+    │   ├── occupancy/&lt;sample&gt;/           codon occupancy from Ribo-seq P-sites, per sample
+    │   │   ├── footprint_length_distribution.tsv, gene_psite_frames.tsv
+    │   │   ├── gene_codon_psite_counts.tsv, codon_occupancy.tsv
+    │   │   └── run_summary.tsv
+    │   ├── occupancy/aggregate/          samples joined, groups compared within replicate
+    │   ├── occupancy/te/                 A-site occupancy vs CAI and TE (needs te.rna_counts)
+    │   ├── demand/                       codon demand weighted by RNA and Ribo-seq, vs a supply proxy
+    │   └── integration/                  codon usage vs TE; with te.rna_counts also set
+    ├── multiqc/multiqc_report.html
+    └── logs/{rule}/                      per-rule logs</code></pre>
+</section>
+<section id="count-matrix" class="level2">
+<h2 class="anchored" data-anchor-id="count-matrix">Count matrix</h2>
+<p><code>results/counts/ribold_cds_counts.tsv</code> has one row per gene and one column per sample, in sample-sheet order:</p>
+<pre class="text"><code>gene_id ctrl_1  ctrl_2  ...</code></pre>
+<p>Counts are reads overlapping annotated CDS (<code>counting.feature_type</code>), summed per <code>counting.attribute_type</code>, on the strand set by <code>counting.strandedness</code>. Only uniquely mapped reads are counted with the default <code>star.multimap_nmax: 1</code>. The <code>.featureCounts.summary</code> file gives the assigned and unassigned read counts per sample and is shown in MultiQC.</p>
+</section>
+<section id="ribowaltz-qc" class="level2">
+<h2 class="anchored" data-anchor-id="ribowaltz-qc">riboWaltz QC</h2>
+<p><code>results/ribowaltz/{sample}/</code> contains:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>{sample}.psite_offsets.tsv</code></td>
+<td>P-site offset per read length (<code>corrected_offset_from_5</code> is the one used)</td>
+</tr>
+<tr class="even">
+<td><code>{sample}.frame_summary.tsv</code></td>
+<td><code>sample frame n_psites pct status</code>: share of CDS P-sites in each frame</td>
+</tr>
+<tr class="odd">
+<td><code>{sample}.length_distribution.{png,pdf}</code></td>
+<td>read-length distribution</td>
+</tr>
+<tr class="even">
+<td><code>{sample}.frame_psite_region.{png,pdf}</code></td>
+<td>P-site frame in 5’ UTR, CDS and 3’ UTR</td>
+</tr>
+<tr class="odd">
+<td><code>{sample}.metaprofile_start_stop.{png,pdf}</code></td>
+<td>P-site metaprofile around start and stop codons</td>
+</tr>
+<tr class="even">
+<td><code>{sample}.region_psite.{png,pdf}</code></td>
+<td>P-sites per region against region length</td>
+</tr>
+</tbody>
+</table>
+<p>Good Ribo-seq data shows a read-length peak around 28–30 nt and well over 50% of CDS P-sites in one frame. If a sample has fewer than <code>ribowaltz.min_cds_reads</code> reads in the CDS, the plots are placeholders and <code>status</code> is <code>low_counts</code>; the rest of the pipeline still completes.</p>
+</section>
+<section id="alignment-summary" class="level2">
+<h2 class="anchored" data-anchor-id="alignment-summary">Alignment summary</h2>
+<p><code>results/alignmentqc/alignment_summary.tsv</code> has one row per sample and tracks how many reads are left after each step (as in HAROLD’s <code>alignmentqc/alignment_summary.tsv</code>, extended to every RIBOLD step):</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Columns</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>library_type</code>, <code>raw_reads</code> (read pairs for PE), <code>adapter_trimmed</code>, <code>removed_low_quality</code>, <code>removed_too_short</code></td>
+<td>fastp report (first pass; fastp counts both mates for PE)</td>
+</tr>
+<tr class="even">
+<td><code>trimmed_reads</code>, <code>contaminant_reads</code>, <code>clean_reads</code></td>
+<td>bowtie2 log (<code>trimmed_reads</code> is after the length window)</td>
+</tr>
+<tr class="odd">
+<td><code>star_input</code>, <code>uniquely_mapped</code>, <code>multi_mapped</code>, <code>too_many_loci</code>, <code>unmapped_mismatches</code>, <code>unmapped_too_short</code>, <code>unmapped_other</code></td>
+<td>STAR <code>Log.final.out</code></td>
+</tr>
+<tr class="even">
+<td><code>host_mapped</code>, <code>&lt;rdna_contig&gt;_mapped</code>, <code>&lt;additive/virus&gt;_mapped</code></td>
+<td><code>samtools idxstats</code> of the sorted BAM</td>
+</tr>
+<tr class="odd">
+<td><code>cds_assigned</code>, <code>no_feature</code>, <code>ambiguous</code></td>
+<td>featureCounts summary</td>
+</tr>
+<tr class="even">
+<td><code>host_cds</code>, <code>&lt;additive/virus&gt;_cds</code></td>
+<td>CDS count matrix, split by the genome each gene comes from</td>
+</tr>
+<tr class="odd">
+<td><code>top_read_length</code>, <code>top_length_pct</code>, <code>psite_offset</code>, <code>cds_psites</code>, <code>top_frame_pct</code>, <code>ribowaltz_status</code></td>
+<td>riboWaltz (<code>NA</code> when a sample has too few CDS reads)</td>
+</tr>
+<tr class="even">
+<td><code>pct_trimmed_of_raw</code>, <code>pct_contaminant</code>, <code>pct_unique_of_clean</code>, <code>pct_cds_of_unique</code>, <code>pct_cds_of_raw</code>, <code>pct_&lt;additive/virus&gt;_cds</code></td>
+<td>derived</td>
+</tr>
+</tbody>
+</table>
+<p>With <code>star.multimap_nmax: 1</code>, STAR reports every multi-mapper under <code>too_many_loci</code>, so <code>multi_mapped</code> is 0. Reads on the rDNA contig after contaminant removal are reads bowtie2 missed.</p>
+<p><code>alignment_summary_mqc.tsv</code> holds the key columns as a MultiQC custom-content table (“RIBOLD read tracking” in the report).</p>
+</section>
+<section id="translation-efficiency" class="level2">
+<h2 class="anchored" data-anchor-id="translation-efficiency">Translation efficiency</h2>
+<p>Written only when <code>te.rna_counts</code> points at a HAROLD CDS count matrix (<code>results/counts/cds_counts_matrix.tsv</code>, HAROLD with <code>featurecounts_cds.run: true</code>). Ribo-seq and RNA-seq samples are paired by <code>groupName</code>; groups present in only one sample sheet are skipped and listed in <code>te_pairing.log</code>.</p>
+<p>For each matrix, counts become CPM per sample (library size: all CDS-assigned reads, or host genes only with <code>te.library_size: host</code>). Per group and gene, the mean count and mean CPM of the replicates are taken, and TE = Ribo-seq mean CPM / RNA-seq mean CPM. TE is <code>NA</code> when the mean count on either side is below <code>te.min_count</code>.</p>
+<p><code>te_by_group.tsv</code> columns: <code>gene_id</code>, <code>gene_name</code>, <code>genome</code> (host, or the additive/virus name), <code>group</code>, <code>ribo_mean_count</code>, <code>rna_mean_count</code>, <code>ribo_mean_cpm</code>, <code>rna_mean_cpm</code>, <code>te</code>, <code>log2_te</code>, and, with <code>te.reference_group</code> set, <code>te_rel_ref</code> and <code>log2_te_rel_ref</code> (TE divided by the reference group’s TE for the same gene).</p>
+<p>Both runs must use the same host, additives and viruses, and the same counting settings (<code>counting</code> here, <code>featurecounts_cds</code> in HAROLD), so that gene IDs and CDS definitions match. Genes found in only one matrix are dropped with a warning in <code>te_pairing.log</code>.</p>
+</section>
+<section id="multiqc" class="level2">
+<h2 class="anchored" data-anchor-id="multiqc">MultiQC</h2>
+<p><code>results/multiqc/multiqc_report.html</code> collects, per sample:</p>
+<ul>
+<li>FastQC on the raw reads</li>
+<li>fastp trimming and, for PE, merging rates</li>
+<li>bowtie2 contaminant removal (the aligned share is the contaminant fraction)</li>
+<li>STAR alignment rates</li>
+<li>featureCounts CDS assignment</li>
+<li>RIBOLD read tracking (key columns of the alignment summary)</li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/dremellab\.github\.io\/ribold\/1\.0\.0\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
