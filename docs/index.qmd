@@ -1,0 +1,21 @@
+---
+title: "RIBOLD"
+---
+
+RIBOLD is a Snakemake pipeline for Ribo-seq (ribosome profiling) data, built for UVA
+Rivanna and the Dremel Lab. It is a sibling of
+[HAROLD](https://github.com/dremellab/HAROLD) (RNA-seq) and
+[chroma2](https://github.com/dremellab/chroma2) (ATAC-seq).
+
+From raw Ribo-seq FASTQs (single-end, paired-end, or both in one run) it produces a
+CDS-level count matrix, riboWaltz P-site QC and a MultiQC report. Optional steps add
+translation efficiency (with HAROLD RNA-seq counts) and codon usage analysis.
+
+| Page | Contents |
+|---|---|
+| [Usage](usage.qmd) | running the pipeline |
+| [Inputs](inputs.qmd) | sample sheet and config keys |
+| [Outputs](outputs.qmd) | results layout |
+| [Codon usage outputs](codon.qmd) | codon usage tables and what each column means |
+| [Prerequisites](prereq.qmd) | environment and containers |
+| [Help](help.qmd) | troubleshooting |

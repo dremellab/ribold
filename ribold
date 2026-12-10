@@ -1,0 +1,1499 @@
+#!/usr/bin/env python3
+"""
+ribold: Python wrapper to run the RIBOLD Snakemake pipeline on Rivanna.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import getpass
+import hashlib
+import json
+import os
+import pathlib
+import re
+import shutil
+import shlex
+import signal
+import socket
+import subprocess
+import sys
+import textwrap
+import threading
+import uuid
+import yaml
+from typing import Dict, List, Optional
+
+
+PIPELINE_HOME = pathlib.Path(__file__).resolve().parent
+SNAKEFILE = PIPELINE_HOME / "workflow" / "Snakefile"
+CONFIG_TEMPLATE = PIPELINE_HOME / "config" / "config.yaml"
+
+
+def err(message: str) -> None:
+    msg_lines = [
+        line.rstrip() for line in str(message).strip().splitlines() if line.strip()
+    ]
+    width = max([len("ERROR"), len("Details")] + [len(line) for line in msg_lines])
+    border = f"+{'-' * (width + 2)}+"
+    print(border, file=sys.stderr)
+    print(f"| {'ERROR'.ljust(width)} |", file=sys.stderr)
+    print(f"| {'Details'.ljust(width)} |", file=sys.stderr)
+    for line in msg_lines:
+        print(f"| {line.ljust(width)} |", file=sys.stderr)
+    print(border, file=sys.stderr)
+    print("Run `./ribold --help` for usage.", file=sys.stderr)
+    sys.exit(1)
+
+
+##########################################################################################
+# clean block logging helpers
+##########################################################################################
+
+
+def log_info(message: str) -> None:
+    print(f"INFO  {message}")
+
+
+def log_step(message: str) -> None:
+    print(f"STEP  {message}")
+
+
+def log_ok(message: str) -> None:
+    print(f"OK    {message}")
+
+
+def log_warn(message: str) -> None:
+    print(f"WARN  {message}")
+
+
+def log_error(message: str) -> None:
+    print(f"ERROR {message}")
+
+
+def log_next(message: str) -> None:
+    print(f"NEXT  {message}")
+
+
+def log_divider() -> None:
+    print("-" * 66)
+
+
+def ensure_logs_folder(workdir: pathlib.Path) -> pathlib.Path:
+    """Create logs folder if it doesn't exist."""
+    logs_dir = workdir / "logs"
+    logs_dir.mkdir(parents=True, exist_ok=True)
+    return logs_dir
+
+
+def log_event(workdir: pathlib.Path, level: str, event_type: str, message: str) -> None:
+    """Log event to both events.log and events.jsonl."""
+    logs_dir = ensure_logs_folder(workdir)
+    timestamp = dt.datetime.now().isoformat()
+
+    with open(logs_dir / "events.log", "a") as f:
+        f.write(f"[{timestamp}] {level}: {event_type} - {message}\n")
+
+    with open(logs_dir / "events.jsonl", "a") as f:
+        json.dump(
+            {
+                "timestamp": timestamp,
+                "level": level,
+                "event": event_type,
+                "message": message,
+            },
+            f,
+        )
+        f.write("\n")
+
+
+##########################################################################################
+# pipeline.* run-state markers + status sidecar
+##########################################################################################
+
+PIPELINE_STATES = ("running", "completed", "failed", "canceled")
+
+
+def write_pipeline_state_marker(
+    workdir: pathlib.Path,
+    state: str,
+    reason: str = "",
+    job_id: str = "NA",
+    content: str = "",
+    num_failed_rules: int = 0,
+    failed_rules: Optional[List[str]] = None,
+    runmode: str = "",
+) -> None:
+    """Write a single state marker file (pipeline.<state>) and a JSON status
+    sidecar (pipeline.status.json) in workdir. The new marker is written
+    before sibling states are removed, so a poller never sees zero
+    pipeline.* files."""
+    failed_rules = failed_rules or []
+
+    marker_path = workdir / f"pipeline.{state}"
+    if content:
+        tmp_marker_path = marker_path.with_name(
+            marker_path.name + f".tmp.{os.getpid()}"
+        )
+        tmp_marker_path.write_text(content)
+        tmp_marker_path.replace(marker_path)
+    else:
+        marker_path.touch()
+    for other_state in PIPELINE_STATES:
+        if other_state == state:
+            continue
+        (workdir / f"pipeline.{other_state}").unlink(missing_ok=True)
+
+    version_path = PIPELINE_HOME / "VERSION"
+    version = (
+        version_path.read_text().strip().split()[0]
+        if version_path.exists()
+        else "unknown"
+    )
+    git_meta = get_git_metadata(PIPELINE_HOME)
+    sidecar = {
+        "pipeline": "ribold",
+        "version": version,
+        "git_commit_tag": f"{git_meta['commit']}\t{git_meta['tag']}",
+        "state": state,
+        "reason": reason,
+        "runmode": runmode,
+        "workdir": str(workdir),
+        "slurm_job_id": job_id,
+        "host": socket.gethostname(),
+        "num_failed_rules": num_failed_rules,
+        "failed_rules": failed_rules,
+        "timestamp_utc": dt.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    sidecar_path = workdir / "pipeline.status.json"
+    tmp_path = sidecar_path.with_name(sidecar_path.name + f".tmp.{os.getpid()}")
+    tmp_path.write_text(json.dumps(sidecar, indent=2))
+    tmp_path.replace(sidecar_path)
+    log_info(
+        f"State marker updated: pipeline.{state} (reason={reason}, slurm_job_id={job_id})"
+    )
+
+
+def _stale_running_marker(workdir: pathlib.Path) -> Optional[str]:
+    """Return the terminal state name if pipeline.running coexists with a
+    terminal pipeline.<state> marker (a run that finished but was killed
+    before removing pipeline.running). Returns None for a genuinely active run."""
+    if not (workdir / "pipeline.running").exists():
+        return None
+    for state in ("completed", "failed", "canceled"):
+        if (workdir / f"pipeline.{state}").exists():
+            return state
+    return None
+
+
+def check_not_already_running(workdir: pathlib.Path) -> None:
+    """Refuse to proceed while a prior run still looks active (or crashed
+    without cleaning up) in this workdir. Called from run/runlocal/unlock
+    before submitting/starting/unlocking."""
+    stale_state = _stale_running_marker(workdir)
+    if stale_state is not None:
+        log_warn(
+            f"Found stale {workdir}/pipeline.running alongside pipeline.{stale_state} -- "
+            "a previous run finished but was killed before removing pipeline.running. "
+            "Removing the stale marker and proceeding."
+        )
+        (workdir / "pipeline.running").unlink(missing_ok=True)
+        return
+    if (workdir / "pipeline.running").exists():
+        err(
+            f"Found {workdir}/pipeline.running -- a run already appears to be in progress "
+            "(or a previous run crashed without cleaning up). Confirm no run is active, "
+            "then remove this file before retrying."
+        )
+
+
+def warn_if_already_running(workdir: pathlib.Path) -> None:
+    """Unlike check_not_already_running, this does not abort -- dryrun is
+    read-only/inspection and legitimately useful while a run is in progress."""
+    if _stale_running_marker(workdir) is not None:
+        return
+    if (workdir / "pipeline.running").exists():
+        log_warn(
+            f"Found {workdir}/pipeline.running -- a pipeline run may already be in progress "
+            "(or a previous run crashed without cleaning up) in this workdir. "
+            "'ribold -m run'/'runlocal'/'unlock' will refuse to proceed while this file exists."
+        )
+
+
+##########################################################################################
+# failed-rule digest -- scrape Snakemake's own "Error in rule" blocks from a log
+##########################################################################################
+
+_RULE_RE = re.compile(r"^Error in rule (.+):$")
+_JOBID_RE = re.compile(r"^\s{4}jobid: (\d+)$")
+_MESSAGE_RE = re.compile(r"^\s{4}message: (.*)$")
+_LOG_RE = re.compile(r"^\s{4}log: (.*) \(check log file\(s\) for error details\)$")
+_SLURM_FAIL_RE = re.compile(
+    r"SLURM-job '(\d+)' failed, SLURM status is: '([A-Za-z_]+)'"
+)
+_FINISHED_JOBID_RE = re.compile(r"Finished jobid: (\d+)")
+_PROGRESS_RE = re.compile(r"(\d+) of (\d+) steps \((\d+)%\) done")
+
+
+def extract_failed_rules_digest(logfile: pathlib.Path) -> List[Dict[str, str]]:
+    """Best-effort scrape of Snakemake's own log for "Error in rule" blocks.
+    A jobid whose block is later followed by a matching "Finished jobid: <id>"
+    line succeeded on retry (restart-times) and is dropped."""
+    if not logfile.exists():
+        return []
+
+    text = logfile.read_text(errors="replace")
+    finished_jobids = set(_FINISHED_JOBID_RE.findall(text))
+
+    digests: "Dict[str, Dict[str, str]]" = {}
+    in_block = False
+    rule = jobid = message = logline = ""
+    for line in text.splitlines():
+        rule_match = _RULE_RE.match(line)
+        if rule_match:
+            in_block = True
+            rule = rule_match.group(1)
+            jobid = message = logline = ""
+            continue
+        if not in_block:
+            continue
+        if line.strip() == "":
+            if jobid:
+                slurm_job, state = "NA", "NA"
+                slurm_match = _SLURM_FAIL_RE.search(message)
+                if slurm_match:
+                    slurm_job, state = slurm_match.group(1), slurm_match.group(2)
+                log_path, sample = "NA", "NA"
+                if logline:
+                    log_path = logline.split(",", 1)[0].strip()
+                    sample = pathlib.Path(log_path).parent.name or "NA"
+                digests[jobid] = {
+                    "rule": rule,
+                    "jobid": jobid,
+                    "slurm_job": slurm_job,
+                    "state": state,
+                    "sample": sample,
+                    "log": log_path,
+                }
+            in_block = False
+            continue
+        jobid_match = _JOBID_RE.match(line)
+        message_match = _MESSAGE_RE.match(line)
+        log_match = _LOG_RE.match(line)
+        if jobid_match:
+            jobid = jobid_match.group(1)
+        elif not message and message_match:
+            message = message_match.group(1)
+        elif not logline and log_match:
+            logline = log_match.group(1)
+
+    return [d for jid, d in digests.items() if jid not in finished_jobids]
+
+
+def format_digest_line(d: Dict[str, str]) -> str:
+    return (
+        f"FAILED: rule={d['rule']} jobid={d['jobid']} slurm_job={d['slurm_job']} "
+        f"state={d['state']} sample={d['sample']} log={d['log']}"
+    )
+
+
+_RUNNING_RULE_RE = re.compile(r"^rule (\S+):$")
+_WILDCARDS_RE = re.compile(r"^\s{4}wildcards: (.*)$")
+_TOTAL_JOBS_RE = re.compile(r"^total\s+(\d+)\s*$", re.MULTILINE)
+
+
+def extract_running_jobs_digest(logfile: pathlib.Path) -> List[Dict[str, str]]:
+    """Best-effort scrape of Snakemake's own log for job-start ('rule <name>:')
+    blocks that are still in flight. NOT authoritative; a parse miss here
+    must never block the rest of the progress snapshot."""
+    if not logfile.exists():
+        return []
+
+    text = logfile.read_text(errors="replace")
+    finished_jobids = set(_FINISHED_JOBID_RE.findall(text))
+    failed_jobids = {d["jobid"] for d in extract_failed_rules_digest(logfile)}
+
+    started: "Dict[str, Dict[str, str]]" = {}
+    current_rule: Optional[str] = None
+    current_jobid: Optional[str] = None
+    for line in text.splitlines():
+        if _RULE_RE.match(line):
+            current_rule = None
+            current_jobid = None
+            continue
+        rule_match = _RUNNING_RULE_RE.match(line)
+        if rule_match:
+            current_rule = rule_match.group(1)
+            current_jobid = None
+            continue
+        if current_rule is None:
+            continue
+        jobid_match = _JOBID_RE.match(line)
+        if jobid_match:
+            current_jobid = jobid_match.group(1)
+            started[current_jobid] = {
+                "rule": current_rule,
+                "jobid": current_jobid,
+                "wildcards": "",
+            }
+            continue
+        if current_jobid is not None:
+            wildcards_match = _WILDCARDS_RE.match(line)
+            if wildcards_match:
+                started[current_jobid]["wildcards"] = wildcards_match.group(1)
+                current_jobid = None
+
+    return [
+        d
+        for jid, d in started.items()
+        if jid not in finished_jobids and jid not in failed_jobids
+    ]
+
+
+def format_running_line(d: Dict[str, str]) -> str:
+    label = d["wildcards"] or f"jobid={d['jobid']}"
+    return f"  - {d['rule']} ({label})"
+
+
+def build_progress_marker(
+    logfile: pathlib.Path, started_at: Optional[dt.datetime] = None
+) -> Optional[str]:
+    """Build the full pipeline.running snapshot: overall progress, which
+    job(s) are currently running, a live failed-job count, elapsed time, and
+    a last-updated timestamp."""
+    if not logfile.exists():
+        return None
+    text = logfile.read_text(errors="replace")
+
+    progress_matches = _PROGRESS_RE.findall(text)
+    if progress_matches:
+        done_n, total_n, pct = progress_matches[-1]
+    else:
+        total_matches = _TOTAL_JOBS_RE.findall(text)
+        if not total_matches:
+            return None
+        done_n, total_n, pct = "0", total_matches[-1], "0"
+    remaining = max(int(total_n) - int(done_n), 0)
+
+    lines = [
+        f"Progress : {done_n} / {total_n} steps complete ({pct}%)",
+        f"Remaining: {remaining} steps",
+    ]
+
+    running = extract_running_jobs_digest(logfile)
+    if running:
+        lines.append(f"Running  : {len(running)} job(s)")
+        lines.extend(format_running_line(d) for d in running)
+
+    failed = extract_failed_rules_digest(logfile)
+    if failed:
+        lines.append(
+            f"Failed   : {len(failed)} job(s) so far (see pipeline.failed once the run ends)"
+        )
+
+    if started_at is not None:
+        elapsed = dt.datetime.now() - started_at
+        lines.append(f"Elapsed  : {str(elapsed).split('.')[0]}")
+
+    lines.append(f"Updated  : {dt.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    return "\n".join(lines) + "\n"
+
+
+def derive_final_progress(logfile: pathlib.Path) -> str:
+    """Re-derive the final step count from Snakemake's own last progress line
+    and report it as N/N (100%, 0 remaining)."""
+    if not logfile.exists():
+        return ""
+    matches = _PROGRESS_RE.findall(logfile.read_text(errors="replace"))
+    if not matches:
+        return ""
+    _, total, _ = matches[-1]
+    updated = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    return (
+        f"Progress : {total} / {total} steps complete (100%)\n"
+        f"Remaining: 0 steps\n"
+        f"Updated  : {updated}\n"
+    )
+
+
+def run_progress_monitor(
+    marker: pathlib.Path,
+    logfile: pathlib.Path,
+    stop_event: threading.Event,
+    started_at: dt.datetime,
+) -> None:
+    """Background loop: every 60s, rereads `logfile` in full for Snakemake's
+    own progress/running-job/failure state and writes a human-readable
+    summary into `marker` (pipeline.running)."""
+    while not stop_event.is_set():
+        if not marker.exists():
+            break
+        snapshot = build_progress_marker(logfile, started_at)
+        if snapshot:
+            tmp_marker = marker.with_name(marker.name + f".tmp.{os.getpid()}")
+            tmp_marker.write_text(snapshot)
+            tmp_marker.replace(marker)
+        stop_event.wait(60)
+
+
+def usage() -> str:
+    return textwrap.dedent(
+        f"""
+        ##########################################################################################
+
+        RIBOLD Snakemake wrapper (Rivanna)
+
+        USAGE (both forms supported):
+          ribold -w/--workdir=<WORKDIR> -m/--runmode=<RUNMODE>
+          ribold -w/--workdir <WORKDIR> -m/--runmode <RUNMODE>
+
+        Required Arguments:
+        1.  WORKDIR     : Absolute or relative path to output folder with write permissions.
+        2.  RUNMODE     : Valid options:
+            * init      : initialize workdir
+            * dryrun    : dry run snakemake to generate DAG
+            * run       : run with slurm (submit head job via sbatch)
+            * runlocal  : run on interactive node without sbatch
+            ADVANCED RUNMODES (use with caution!!)
+            * unlock    : unlock WORKDIR if locked by snakemake
+            * reconfig  : recreate config file in WORKDIR (debugging option)
+            * reset     : DELETE workdir and re-init (debugging option)
+            * recluster : re-copy cluster profile files into WORKDIR/config
+            * touch     : touch outputs
+            * printbinds: print apptainer bind args (from profile)
+            * local     : same as runlocal
+            * dry       : same as dryrun
+
+        Optional Arguments:
+        --host|-g       : host genome (default hg38; e.g. hg38 or mm39_basic)         (--runmode=init only)
+        --additives|-a  : comma-separated list of additives (e.g. ERCC,BAC16Insert)   (--runmode=init only)
+        --viruses|-v    : comma-separated list of viruses (e.g. NC_009333.1)          (--runmode=init only)
+        --manifest|-s   : absolute path to samples.tsv (copied to WORKDIR)            (--runmode=init only)
+        --sifdir|-i     : path for pre-downloaded SIF images (default: DEFAULT_SHARED_SIF_DIR)
+        --help|-h       : print this help
+        --version|-V    : print version and exit
+
+        Example:
+          ribold -w /my/output/folder -m init
+          ribold -w=/my/output/folder -m=dryrun
+          ribold --workdir /my/output/folder --runmode dryrun
+          ribold --workdir=/my/output/folder --runmode=run
+
+        ##########################################################################################
+        """
+    ).strip()
+
+
+def get_platform() -> str:
+    if shutil.which("scontrol") is None:
+        return "unknown"
+    try:
+        out = subprocess.check_output(
+            ["scontrol", "show", "config"], text=True, stderr=subprocess.DEVNULL
+        )
+    except subprocess.CalledProcessError:
+        return "unknown"
+    for line in out.splitlines():
+        if "ClusterName" in line:
+            return line.split()[-1].strip()
+    return "unknown"
+
+
+def get_git_commit_tag(repo: pathlib.Path) -> str:
+    try:
+        gid = subprocess.check_output(
+            ["git", "-C", str(repo), "rev-parse", "HEAD"], text=True
+        ).strip()
+        try:
+            tag = subprocess.check_output(
+                ["git", "-C", str(repo), "describe", "--tags", gid],
+                text=True,
+                stderr=subprocess.DEVNULL,
+            ).strip()
+        except subprocess.CalledProcessError:
+            tag = "No Tags"
+        return f"{gid}\t{tag}"
+    except Exception:
+        return "unknown\tNo Tags"
+
+
+def get_git_metadata(repo: pathlib.Path) -> Dict[str, str]:
+    gid = "unknown"
+    tag = "No Tags"
+    dirty = "unknown"
+    try:
+        gid = subprocess.check_output(
+            ["git", "-C", str(repo), "rev-parse", "HEAD"], text=True
+        ).strip()
+        try:
+            tag = subprocess.check_output(
+                ["git", "-C", str(repo), "describe", "--tags", gid],
+                text=True,
+                stderr=subprocess.DEVNULL,
+            ).strip()
+        except subprocess.CalledProcessError:
+            tag = "No Tags"
+        try:
+            status = subprocess.check_output(
+                ["git", "-C", str(repo), "status", "--porcelain"], text=True
+            )
+            dirty = "true" if status.strip() else "false"
+        except subprocess.CalledProcessError:
+            dirty = "unknown"
+    except Exception:
+        pass
+    return {"commit": gid, "tag": tag, "dirty": dirty}
+
+
+def sha256_file(path: pathlib.Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def read_yaml(path: pathlib.Path) -> Dict[str, object]:
+    try:
+        with path.open("r") as f:
+            return yaml.safe_load(f) or {}
+    except Exception:
+        return {}
+
+
+def split_csv(value: str) -> list:
+    return [v.strip() for v in value.split(",") if v.strip()]
+
+
+def write_run_metadata(
+    workdir: pathlib.Path,
+    runmode: str,
+    cluster_profile: str,
+    platform: str,
+    command: str,
+) -> pathlib.Path:
+    timestamp = dt.datetime.utcnow().strftime("%Y-%m-%dT%H-%M-%SZ")
+    outfile = workdir / f"run_metadata.{timestamp}.json"
+    config_path = workdir / "config.yaml"
+    samples_path = workdir / "samples.tsv"
+
+    config = read_yaml(config_path) if config_path.exists() else {}
+    host = str(config.get("host", "") or "")
+    viruses = str(config.get("viruses", "") or "")
+    additives = str(config.get("additives", "") or "")
+    containers = config.get("containers", {}) if isinstance(config, dict) else {}
+
+    payload = {
+        "pipeline": {
+            "name": "ribold",
+            "version": (PIPELINE_HOME / "VERSION").read_text().strip().split()[0]
+            if (PIPELINE_HOME / "VERSION").exists()
+            else "unknown",
+            "git": get_git_metadata(PIPELINE_HOME),
+        },
+        "run": {
+            "timestamp_written": timestamp,
+            "runmode": runmode,
+            "workdir": str(workdir),
+            "resultsdir": str(workdir / "results"),
+            "profile": cluster_profile,
+            "platform": platform,
+            "user": getpass.getuser(),
+            "hostname": socket.gethostname(),
+            "command": command,
+        },
+        "inputs": {
+            "config_path": str(config_path),
+            "samples_path": str(samples_path),
+            "config_sha256": sha256_file(config_path) if config_path.exists() else "",
+            "samples_sha256": sha256_file(samples_path)
+            if samples_path.exists()
+            else "",
+            "references": {
+                "host": host,
+                "viruses": split_csv(viruses),
+                "additives": split_csv(additives),
+            },
+        },
+        "software": {"containers": containers},
+    }
+
+    outfile.write_text(json.dumps(payload, indent=2, sort_keys=True))
+    return outfile
+
+
+def require_env(var: str, hint: str) -> None:
+    if not os.environ.get(var):
+        err(f"{var} is not set in the environment. {hint}")
+
+
+def read_config_template() -> str:
+    if CONFIG_TEMPLATE.exists() and CONFIG_TEMPLATE.stat().st_size > 0:
+        return CONFIG_TEMPLATE.read_text()
+    return (
+        textwrap.dedent(
+            """
+        workdir: "WORKDIR"
+        tempdir: "TEMP_DIR"
+        samples: "WORKDIR/samples.tsv"
+        host: "HOST"
+        additives: "ADDITIVES"
+        viruses: "VIRUSES"
+        scriptsdir: "PIPELINE_HOME/workflow/scripts"
+        resourcesdir: "PIPELINE_HOME/resources"
+        fastas_gtfs_dir: "REFS_DIR"
+        containers: {}
+        """
+        ).strip()
+        + "\n"
+    )
+
+
+def render_template(template: str, mapping: Dict[str, str]) -> str:
+    for key, value in mapping.items():
+        template = template.replace(key, value)
+    return template
+
+
+def write_config(
+    workdir: pathlib.Path,
+    host: str,
+    additives: str,
+    viruses: str,
+    temp_dir: str,
+    refs_dir: str,
+) -> None:
+    template = read_config_template()
+    temp_dir = str(pathlib.Path(temp_dir) / str(uuid.uuid4()))
+    pathlib.Path(temp_dir).mkdir(parents=True, exist_ok=True)
+    rendered = render_template(
+        template,
+        {
+            "PIPELINE_HOME": str(PIPELINE_HOME),
+            "WORKDIR": str(workdir),
+            "HOST": host,
+            "ADDITIVES": additives,
+            "VIRUSES": viruses,
+            "TEMP_DIR": temp_dir,
+            "REFS_DIR": refs_dir,
+        },
+    )
+    (workdir / "config.yaml").write_text(rendered)
+
+
+def write_samples_template(path: pathlib.Path) -> None:
+    header = "sampleName\tgroupName\tpath_to_R1\tpath_to_R2\n"
+    path.write_text(header)
+
+
+def copy_config_profiles(workdir: pathlib.Path) -> None:
+    src = PIPELINE_HOME / "config"
+    dst = workdir / "config"
+    if src.exists():
+        shutil.copytree(src, dst, dirs_exist_ok=True)
+
+
+def check_essential_files(workdir: pathlib.Path) -> None:
+    if not workdir.exists():
+        err(f"Folder {workdir} does not exist!")
+    if not (workdir / "config.yaml").exists():
+        err("Missing config.yaml in workdir ... initialize first!")
+
+
+def resolve_apptainer_paths(sif_dir_override: Optional[str]) -> Dict[str, str]:
+    hint = (
+        "This is set in the pipelines environment. "
+        "If you are running into this error reach out to the Dremel Lab team."
+    )
+    require_env("SINGULARITY_CACHEDIR", hint)
+    require_env("SINGULARITY_TMPDIR", hint)
+    require_env("SINGULARITY_PULLFOLDER", hint)
+    require_env("DEFAULT_SHARED_SIF_DIR", hint)
+
+    apptainer_sif_dir = sif_dir_override or os.environ["DEFAULT_SHARED_SIF_DIR"]
+    sing_cache = os.environ["SINGULARITY_CACHEDIR"]
+    sing_tmp = os.environ["SINGULARITY_TMPDIR"]
+    sing_pull = os.environ["SINGULARITY_PULLFOLDER"]
+    return {
+        "APPTAINER_SIF_DIR": apptainer_sif_dir,
+        "APPTAINER_CACHEDIR": sing_cache,
+        "APPTAINER_TMPDIR": sing_tmp,
+        "APPTAINER_PULLDIR": sing_pull,
+        "APPTAINER_PULLFOLDER": sing_pull,
+        "SINGULARITY_CACHEDIR": sing_cache,
+        "SINGULARITY_TMPDIR": sing_tmp,
+        "SINGULARITY_PULLFOLDER": sing_pull,
+    }
+
+
+def build_env(
+    profile_dir: pathlib.Path, apptainer_vars: Dict[str, str]
+) -> Dict[str, str]:
+    env = os.environ.copy()
+    env["PROFILE"] = str(profile_dir)
+    env.update(apptainer_vars)
+    if apptainer_vars.get("APPTAINER_SIF_DIR"):
+        env[
+            "APPTAINER_PREFIX_ARG"
+        ] = f"--apptainer-prefix={apptainer_vars['APPTAINER_SIF_DIR']}"
+    return env
+
+
+def build_shell_cmd(
+    cmd_list,
+    module_load: str,
+    conda_activate: str,
+    path_prepend: str,
+) -> str:
+    """Quote-join cmd_list into a single command string, `&&`-prefixed with
+    any non-empty path_prepend/conda_activate/module_load env-activation
+    commands (in that order). Returns a string suitable for `bash -lc`."""
+    cmd = " ".join(shlex.quote(str(c)) for c in cmd_list)
+    parts = [p for p in [path_prepend, conda_activate, module_load] if p]
+    if parts:
+        cmd = " && ".join(parts + [cmd])
+    return cmd
+
+
+def shell_run(
+    cmd_list,
+    env: Dict[str, str],
+    module_load: str,
+    conda_activate: str,
+    path_prepend: str,
+) -> None:
+    if not (path_prepend or conda_activate or module_load):
+        subprocess.run(cmd_list, check=True, env=env)
+        return
+    cmd = build_shell_cmd(cmd_list, module_load, conda_activate, path_prepend)
+    subprocess.run(["bash", "-lc", cmd], check=True, env=env)
+
+
+def create_runinfo(workdir: pathlib.Path) -> None:
+    runinfo = workdir / "runinfo.yaml"
+    if runinfo.exists():
+        stamp = dt.datetime.fromtimestamp(runinfo.stat().st_mtime).strftime(
+            "%y%m%d%H%M%S"
+        )
+        stats_dir = workdir / "stats"
+        stats_dir.mkdir(exist_ok=True)
+        runinfo.rename(stats_dir / f"runinfo.{stamp}.yaml")
+
+    user = getpass.getuser()
+    full_name = ""
+    try:
+        import pwd
+
+        full_name = pwd.getpwnam(user).pw_gecos.split(",")[0]
+    except Exception:
+        full_name = ""
+
+    groups = " ".join(str(g) for g in os.getgroups())
+    lines = [
+        f"Pipeline Dir: {PIPELINE_HOME}",
+        f"Git Commit/Tag: {get_git_commit_tag(PIPELINE_HOME)}",
+        f"Login: {user}",
+        f"Name: {full_name}",
+        f"Groups: {groups}",
+        f"Date/Time: {dt.datetime.now()}",
+    ]
+    runinfo.write_text("\n".join(lines) + "\n")
+
+
+def cleanup_tempdir(workdir: pathlib.Path) -> None:
+    config_path = workdir / "config.yaml"
+    if not config_path.exists():
+        return
+    cfg = yaml.safe_load(config_path.read_text()) or {}
+    tempdir = str(cfg.get("tempdir", "")).strip()
+    if not tempdir:
+        return
+    temp_path = pathlib.Path(tempdir)
+    try:
+        uuid.UUID(temp_path.name)
+    except ValueError:
+        return
+    if temp_path.is_dir() and str(temp_path) not in {"/", "//"}:
+        shutil.rmtree(temp_path)
+
+
+def is_workdir_locked(workdir: pathlib.Path) -> bool:
+    lock_path = workdir / ".snakemake" / "lock"
+    return lock_path.exists()
+
+
+def run_snakemake(
+    workdir: pathlib.Path,
+    profile: Optional[str],
+    extra_args: Optional[list],
+    env: Dict[str, str],
+    module_load: str,
+    conda_activate: str,
+    path_prepend: str,
+) -> None:
+    cmd = [
+        "snakemake",
+        "-s",
+        str(SNAKEFILE),
+        "--directory",
+        str(workdir),
+        "-j",
+        "100",
+        "--verbose",
+    ]
+    if env.get("APPTAINER_PREFIX_ARG"):
+        cmd.append(env["APPTAINER_PREFIX_ARG"])
+    if profile:
+        cmd.extend(["--profile", profile])
+    if extra_args:
+        cmd.extend(extra_args)
+    shell_run(cmd, env, module_load, conda_activate, path_prepend)
+
+
+def runlocal(
+    workdir: pathlib.Path,
+    env: Dict[str, str],
+    module_load: str,
+    conda_activate: str,
+    path_prepend: str,
+) -> None:
+    if not os.environ.get("SLURM_JOB_ID"):
+        err("runlocal can only be done on an interactive node")
+
+    log_step("[runlocal] Starting local interactive execution")
+    check_not_already_running(workdir)
+
+    cmd = [
+        "snakemake",
+        "-s",
+        str(SNAKEFILE),
+        "--directory",
+        str(workdir),
+        "-j",
+        "100",
+        "--verbose",
+    ]
+    if env.get("APPTAINER_PREFIX_ARG"):
+        cmd.append(env["APPTAINER_PREFIX_ARG"])
+    cmd_str = build_shell_cmd(cmd, module_load, conda_activate, path_prepend)
+
+    timestamp = dt.datetime.now().strftime("%y%m%d%H%M%S")
+    logs_dir = ensure_logs_folder(workdir)
+    runlocal_log = logs_dir / f"runlocal.{timestamp}.log"
+    marker = workdir / "pipeline.running"
+
+    log_divider()
+    write_pipeline_state_marker(
+        workdir, "running", reason="runlocal_started", runmode="runlocal"
+    )
+
+    stop_event = threading.Event()
+    started_at = dt.datetime.now()
+    monitor = threading.Thread(
+        target=run_progress_monitor,
+        args=(marker, runlocal_log, stop_event, started_at),
+        daemon=True,
+    )
+    monitor.start()
+
+    # pipefail: report snakemake's exit status, not tee's
+    cmd_with_tee = (
+        f"set -o pipefail; {cmd_str} 2>&1 | tee {shlex.quote(str(runlocal_log))}"
+    )
+    proc = subprocess.Popen(
+        ["bash", "-lc", cmd_with_tee], env=env, start_new_session=True
+    )
+
+    cancel_signum = None
+
+    def _escalation_watchdog():
+        try:
+            proc.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            if proc.poll() is None:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+        except ValueError:
+            pass
+
+    def _handle_signal(signum, _frame):
+        nonlocal cancel_signum
+        already_cancelling = cancel_signum is not None
+        cancel_signum = signum
+        if proc.poll() is None:
+            try:
+                os.killpg(proc.pid, signum)
+            except ProcessLookupError:
+                pass
+            if not already_cancelling:
+                threading.Thread(target=_escalation_watchdog, daemon=True).start()
+
+    old_sigterm = signal.signal(signal.SIGTERM, _handle_signal)
+    old_sigint = signal.signal(signal.SIGINT, _handle_signal)
+    try:
+        rc = proc.wait()
+    finally:
+        signal.signal(signal.SIGTERM, old_sigterm)
+        signal.signal(signal.SIGINT, old_sigint)
+        stop_event.set()
+        monitor.join(timeout=5)
+
+    if cancel_signum is not None:
+        write_pipeline_state_marker(
+            workdir,
+            "canceled",
+            reason=f"signal_{signal.Signals(cancel_signum).name}",
+            runmode="runlocal",
+        )
+        sys.exit(130)
+
+    if rc == 0:
+        content = derive_final_progress(runlocal_log)
+        write_pipeline_state_marker(
+            workdir,
+            "completed",
+            reason="runlocal_succeeded",
+            runmode="runlocal",
+            content=content,
+        )
+        log_ok("Local run completed successfully")
+        return
+
+    last_progress = marker.read_text() if marker.exists() else ""
+    digest = extract_failed_rules_digest(runlocal_log)
+    failed_rules = [format_digest_line(d) for d in digest]
+    content = last_progress
+    if failed_rules:
+        content += f"\n{len(failed_rules)} job(s) failed:\n" + "\n".join(failed_rules)
+    write_pipeline_state_marker(
+        workdir,
+        "failed",
+        reason="runlocal_failed",
+        runmode="runlocal",
+        content=content,
+        num_failed_rules=len(failed_rules),
+        failed_rules=failed_rules,
+    )
+    log_error(f"Local run failed (exit code {rc})")
+    sys.exit(rc)
+
+
+def write_sbatch_script(
+    workdir: pathlib.Path,
+    profile: str,
+    apptainer_vars: Dict[str, str],
+    module_load: str,
+    conda_activate: str,
+    path_prepend: str,
+    partition: Optional[str],
+) -> pathlib.Path:
+    sbatch_path = workdir / "run_head_job.sbatch"
+    cfg = {}
+    cfg_path = workdir / "config.yaml"
+    if cfg_path.exists():
+        try:
+            cfg = yaml.safe_load(cfg_path.read_text()) or {}
+        except Exception:
+            cfg = {}
+    account = str(cfg.get("slurm_account", "dremel_lab")).strip() or "dremel_lab"
+    if not partition:
+        partition = str(cfg.get("slurm_partition", "")).strip() or "standard-rivanna"
+    part_line = f"#SBATCH --partition={partition}"
+    acct_line = f"#SBATCH --account={account}"
+    apptainer_exports = "\n".join(
+        f'export {k}="{v}"' for k, v in apptainer_vars.items()
+    )
+    apptainer_prefix = ""
+    if apptainer_vars.get("APPTAINER_SIF_DIR"):
+        apptainer_prefix = f'--apptainer-prefix={apptainer_vars["APPTAINER_SIF_DIR"]}'
+
+    ribold_bin = shlex.quote(str(PIPELINE_HOME / "ribold"))
+    workdir_q = shlex.quote(str(workdir))
+    finalize = (
+        f"{ribold_bin} --internal-finalize --workdir {workdir_q} "
+        f'--job-id "$SLURM_JOB_ID" --log-file {workdir_q}/logs/slurm-$SLURM_JOB_ID.out'
+    )
+
+    lines = [
+        "#!/bin/bash",
+        "# Auto-generated by ribold wrapper",
+        "#SBATCH --cpus-per-task=2",
+        "#SBATCH --mem=40G",
+        "#SBATCH --time=3-00:00:00",
+        acct_line,
+        "#SBATCH --job-name=ribold_head_job",
+        f"#SBATCH --output={workdir_q}/logs/slurm-%j.out",
+        part_line,
+        "",
+        "set -euo pipefail",
+        "",
+        f"cd {workdir_q}",
+        "",
+        "_handle_signal() {",
+        '  local sig="$1"',
+        '  kill "${_monitor_pid:-}" 2>/dev/null || true',
+        '  if [ -n "${SNAKEMAKE_PID:-}" ]; then',
+        '    kill -TERM "$SNAKEMAKE_PID" 2>/dev/null || true',
+        '    wait "$SNAKEMAKE_PID" 2>/dev/null || true',
+        "  fi",
+        f'  {finalize} --state canceled --reason "signal_${{sig}}"',
+        "  exit 130",
+        "}",
+        "trap '_handle_signal SIGTERM' SIGTERM",
+        "trap '_handle_signal SIGINT' SIGINT",
+        "",
+    ]
+    if apptainer_exports:
+        lines.append(apptainer_exports)
+    profile_dir_q = shlex.quote(f"{workdir}/config/{profile}")
+    lines.append(f"export PROFILE={profile_dir_q}")
+    if path_prepend:
+        lines.append(path_prepend)
+    if conda_activate:
+        lines.append(conda_activate)
+    if module_load:
+        lines.append(module_load)
+    lines.extend(
+        [
+            "",
+            "echo '" + "-" * 66 + "'",
+            "echo 'STEP  [head_job] Starting Snakemake head process'",
+            "echo '" + "-" * 66 + "'",
+            "",
+            "_STARTED_EPOCH=$(date +%s)",
+            "_progress_monitor() {",
+            f"  local logfile={workdir_q}/logs/slurm-$SLURM_JOB_ID.out",
+            f"  local marker={workdir_q}/pipeline.running",
+            '  while [[ -f "$marker" ]]; do',
+            f"    {ribold_bin} --internal-progress-snapshot --workdir {workdir_q} "
+            '--log-file "$logfile" --started-epoch "$_STARTED_EPOCH" || true',
+            "    sleep 60",
+            "  done",
+            "}",
+            "_progress_monitor &",
+            "_monitor_pid=$!",
+            "",
+            "set +e",
+            f"snakemake -s {SNAKEFILE} --directory {workdir_q} -j 100 --verbose {apptainer_prefix} --profile {profile_dir_q} &",
+            "SNAKEMAKE_PID=$!",
+            'wait "$SNAKEMAKE_PID"',
+            "SNAKEMAKE_EXIT_CODE=$?",
+            "set -e",
+            "",
+            'kill "$_monitor_pid" 2>/dev/null || true',
+            'wait "$_monitor_pid" 2>/dev/null || true',
+            "",
+            "if [ $SNAKEMAKE_EXIT_CODE -eq 0 ]; then",
+            f"    {finalize} --state completed --reason snakemake_succeeded",
+            "    echo 'OK    [head_job] Snakemake completed successfully'",
+            "else",
+            f"    {finalize} --state failed --reason snakemake_failed",
+            "    echo 'ERROR [head_job] Snakemake failed (exit code '$SNAKEMAKE_EXIT_CODE')'",
+            "fi",
+            "",
+            "exit $SNAKEMAKE_EXIT_CODE",
+        ]
+    )
+    script = "\n".join(line for line in lines if line is not None) + "\n"
+    sbatch_path.write_text(script)
+    return sbatch_path
+
+
+def printbinds(profile_path: pathlib.Path) -> None:
+    if not profile_path.exists():
+        err(f"Profile not found: {profile_path}")
+    apptainer_args = ""
+    with profile_path.open() as f:
+        for line in f:
+            if line.strip().startswith("apptainer-args:"):
+                apptainer_args = line.split(":", 1)[1].strip()
+                break
+    print(apptainer_args)
+
+
+def split_short_equals(argv: List[str]) -> List[str]:
+    """Accept HAROLD-style `-w=PATH` by splitting `-X=VALUE` into `-X VALUE`.
+
+    argparse would otherwise read `-w=PATH` as the value `=PATH`. Long
+    options (`--workdir=PATH`) are left alone; argparse handles them.
+    """
+    out: List[str] = []
+    for a in argv:
+        if len(a) > 3 and a[0] == "-" and a[1] != "-" and a[2] == "=":
+            out.extend([a[:2], a[3:]])
+        else:
+            out.append(a)
+    return out
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("-m", "--runmode")
+    parser.add_argument("-w", "--workdir")
+    parser.add_argument("-g", "--host")
+    parser.add_argument("-a", "--additives")
+    parser.add_argument("-v", "--viruses")
+    parser.add_argument("-s", "--manifest")
+    parser.add_argument("-i", "--sifdir")
+    parser.add_argument("-h", "--help", action="store_true")
+    parser.add_argument("-V", "--version", action="store_true")
+    # Hidden: only ever invoked by the generated sbatch script (write_sbatch_script)
+    # to finalize pipeline.* state from a detached process.
+    parser.add_argument(
+        "--internal-finalize", action="store_true", help=argparse.SUPPRESS
+    )
+    # Hidden: invoked every 60s by the generated sbatch script's
+    # _progress_monitor loop to refresh pipeline.running with a live snapshot.
+    parser.add_argument(
+        "--internal-progress-snapshot", action="store_true", help=argparse.SUPPRESS
+    )
+    parser.add_argument("--started-epoch", default=None, help=argparse.SUPPRESS)
+    parser.add_argument(
+        "--state", choices=["completed", "failed", "canceled"], help=argparse.SUPPRESS
+    )
+    parser.add_argument("--reason", default="", help=argparse.SUPPRESS)
+    parser.add_argument("--job-id", default="NA", help=argparse.SUPPRESS)
+    parser.add_argument("--log-file", default=None, help=argparse.SUPPRESS)
+    args = parser.parse_args(split_short_equals(sys.argv[1:]))
+
+    if args.internal_progress_snapshot:
+        workdir = pathlib.Path(args.workdir).expanduser().resolve()
+        logfile = pathlib.Path(args.log_file) if args.log_file else None
+        marker = workdir / "pipeline.running"
+        if marker.exists() and logfile:
+            started_at = (
+                dt.datetime.fromtimestamp(float(args.started_epoch))
+                if args.started_epoch
+                else None
+            )
+            snapshot = build_progress_marker(logfile, started_at)
+            if snapshot:
+                tmp_marker = marker.with_name(marker.name + f".tmp.{os.getpid()}")
+                tmp_marker.write_text(snapshot)
+                tmp_marker.replace(marker)
+        sys.exit(0)
+
+    if args.internal_finalize:
+        workdir = pathlib.Path(args.workdir).expanduser().resolve()
+        logfile = pathlib.Path(args.log_file) if args.log_file else None
+        marker = workdir / "pipeline.running"
+        content, num_failed, failed_rules = "", 0, []
+        if args.state == "completed":
+            content = derive_final_progress(logfile) if logfile else ""
+        elif args.state == "failed":
+            last_progress = marker.read_text() if marker.exists() else ""
+            if logfile:
+                digest = extract_failed_rules_digest(logfile)
+                failed_rules = [format_digest_line(d) for d in digest]
+                num_failed = len(failed_rules)
+            content = last_progress
+            if failed_rules:
+                content += f"\n{num_failed} job(s) failed:\n" + "\n".join(failed_rules)
+            elif logfile:
+                content += (
+                    f"\nNo per-rule failure details could be parsed from {logfile} -- "
+                    "either no Snakemake rule failed directly (e.g. a config/setup "
+                    "error before any rule ran) or the log format has changed since "
+                    "this parser was written. Check the log directly for the real error."
+                )
+        write_pipeline_state_marker(
+            workdir,
+            args.state,
+            reason=args.reason,
+            job_id=args.job_id,
+            content=content,
+            num_failed_rules=num_failed,
+            failed_rules=failed_rules,
+            runmode="run",
+        )
+        sys.exit(0)
+
+    if args.version:
+        version_path = PIPELINE_HOME / "VERSION"
+        if version_path.exists():
+            version = version_path.read_text().strip().split()[0]
+        else:
+            version = "unknown"
+        print(version)
+        sys.exit(0)
+
+    if args.help or not args.runmode or not args.workdir:
+        print(usage())
+        sys.exit(0 if args.help else 1)
+
+    workdir = pathlib.Path(args.workdir).expanduser().resolve()
+    platform = get_platform()
+
+    cluster_profile = "unknown"
+    partition = None
+    module_load = ""
+    conda_activate = ""
+    path_prepend = ""
+    temp_dir = f"/scratch/{getpass.getuser()}/tmpdir"
+    refs_dir = "/project/dremel_lab/workflows/reference_data/fasta_gtf/"
+
+    if platform == "shen":
+        cluster_profile = "rivanna"
+        partition = "standard-rivanna"
+        py_bin = "/sfs/gpfs/tardis/project/dremel_lab/miniforge3/envs/pipelines/bin"
+        path_prepend = f'export PATH="{py_bin}:/project/dremel_lab/scripts/bin:$PATH"'
+        module_load = "module load apptainer"
+    else:
+        print(
+            f'WARNING: detected platform is "{platform}". '
+            "Please edit config/ and config.yaml for compatibility with your environment."
+        )
+
+    host = args.host or "hg38"
+    additives = (args.additives or "").replace(" ", "")
+    viruses = (args.viruses or "").replace(" ", "")
+
+    runmode = args.runmode
+
+    def do_init() -> None:
+        if workdir.exists():
+            err(f"Folder {workdir} already exists!")
+        log_step("[init] Preparing workdir")
+        workdir.mkdir(parents=True)
+        copy_config_profiles(workdir)
+
+        log_info("Writing config.yaml with the following parameters:")
+        log_info(f"Pipeline Dir: {PIPELINE_HOME}")
+        log_info(f"Host: {host}")
+        log_info(f"Additives: {additives}")
+        log_info(f"Viruses: {viruses}")
+        log_info(f"Temp Dir: {temp_dir}")
+        log_info(f"Refs Dir: {refs_dir}")
+        log_info(f"Cluster Profile: {cluster_profile}")
+        write_config(workdir, host, additives, viruses, temp_dir, refs_dir)
+        log_ok(f"Completed writing {workdir}/config.yaml")
+
+        manifest = args.manifest
+        if manifest:
+            manifest_path = pathlib.Path(manifest).expanduser().resolve()
+            if not manifest_path.exists():
+                err(f"Manifest file {manifest_path} does not exist!")
+            shutil.copy2(manifest_path, workdir / "samples.tsv")
+        else:
+            default_manifest = PIPELINE_HOME / "config" / "samples.tsv"
+            if default_manifest.exists():
+                shutil.copy2(default_manifest, workdir / "samples.tsv")
+            else:
+                write_samples_template(workdir / "samples.tsv")
+
+        (workdir / "logs").mkdir(exist_ok=True)
+        (workdir / "stats").mkdir(exist_ok=True)
+        log_ok(f"Initialization completed for {workdir}")
+        log_warn(
+            "Set trim.adapter_sequence in config.yaml to your library kit's 3' adapter "
+            "(and trim_front/trim_tail for 4N kits) before running"
+        )
+        log_next(
+            f"Edit {workdir}/config.yaml and {workdir}/samples.tsv, then run: ribold -w {workdir} -m dryrun"
+        )
+
+    if runmode == "init":
+        do_init()
+        return
+
+    if runmode in {"reconfig"}:
+        log_step("[reconfig] Rebuilding config.yaml")
+        check_essential_files(workdir)
+        write_config(workdir, host, additives, viruses, temp_dir, refs_dir)
+        log_ok(f"{workdir}/config.yaml has been updated!")
+        return
+
+    if runmode in {"recluster"}:
+        log_step("[recluster] Syncing cluster config into workdir")
+        check_essential_files(workdir)
+        copy_config_profiles(workdir)
+        log_ok("Done reclustering!")
+        return
+
+    if runmode in {"reset"}:
+        if not workdir.exists():
+            err(f"Folder {workdir} does not exist!")
+        log_info(f"Working Dir: {workdir}")
+        log_warn(f"Deleting {workdir}")
+        shutil.rmtree(workdir)
+        log_step(f"Re-Initializing {workdir}")
+        do_init()
+        return
+
+    if runmode in {"printbinds"}:
+        profile_path = workdir / "config" / cluster_profile / "config.yaml"
+        printbinds(profile_path)
+        return
+
+    # runtime paths/env setup
+    check_essential_files(workdir)
+    apptainer_vars = resolve_apptainer_paths(args.sifdir)
+    profile_dir = workdir / "config" / cluster_profile
+    env = build_env(profile_dir, apptainer_vars)
+
+    if runmode in {"dryrun", "dry"}:
+        log_step("[dryrun] Running preflight checks")
+        create_runinfo(workdir)
+        if is_workdir_locked(workdir):
+            print(
+                "WARNING: workdir appears to be locked by Snakemake (.snakemake/lock exists). "
+                "If this is stale, run `ribold -w <WORKDIR> -m unlock` before proceeding."
+            )
+        timestamp = dt.datetime.now().strftime("%y%m%d%H%M%S")
+        logs_dir = ensure_logs_folder(workdir)
+        log_path = logs_dir / f"dryrun.{timestamp}.log"
+        cmd = [
+            "snakemake",
+            "-s",
+            str(SNAKEFILE),
+            "--directory",
+            str(workdir),
+            "-j",
+            "100",
+            "--verbose",
+        ]
+        if env.get("APPTAINER_PREFIX_ARG"):
+            cmd.append(env["APPTAINER_PREFIX_ARG"])
+        cmd.extend(["--profile", str(profile_dir), "--dry-run"])
+        cmd_str = build_shell_cmd(cmd, module_load, conda_activate, path_prepend)
+        # pipefail: report snakemake's exit status, not tee's
+        cmd_str = f"set -o pipefail; {cmd_str} | tee {shlex.quote(str(log_path))}"
+        log_divider()
+        result = subprocess.run(["bash", "-lc", cmd_str], env=env)
+        log_divider()
+        if result.returncode != 0:
+            log_error(
+                f"Dry-run failed (exit code {result.returncode}). See log: {log_path}"
+            )
+            warn_if_already_running(workdir)
+            sys.exit(result.returncode)
+        log_ok(f"Dry-run completed. Log: {log_path}")
+        dryrun_output = (
+            log_path.read_text(errors="replace") if log_path.exists() else ""
+        )
+        if (workdir / "pipeline.running").exists():
+            warn_if_already_running(workdir)
+        elif "Nothing to be done" not in dryrun_output:
+            log_next(f"Submit run with: ribold -w {workdir} -m run")
+        return
+
+    if runmode in {"touch"}:
+        log_step("[touch] Touching output files")
+        cmd = [
+            "snakemake",
+            "--touch",
+            "-s",
+            str(SNAKEFILE),
+            "--directory",
+            str(workdir),
+            "--cores",
+            "1",
+        ]
+        if env.get("APPTAINER_PREFIX_ARG"):
+            cmd.append(env["APPTAINER_PREFIX_ARG"])
+        try:
+            shell_run(cmd, env, module_load, conda_activate, path_prepend)
+        except subprocess.CalledProcessError as e:
+            log_error(f"Touch failed (exit code {e.returncode}).")
+            sys.exit(e.returncode)
+        log_ok("Touch completed.")
+        return
+
+    if runmode in {"unlock"}:
+        log_step("[unlock] Unlocking workdir")
+        check_not_already_running(workdir)
+        try:
+            run_snakemake(
+                workdir,
+                str(profile_dir),
+                ["--unlock"],
+                env,
+                module_load,
+                conda_activate,
+                path_prepend,
+            )
+        except subprocess.CalledProcessError as e:
+            log_error(f"Unlock failed (exit code {e.returncode})")
+            sys.exit(e.returncode)
+        log_ok("Workdir unlocked")
+        return
+
+    if runmode in {"runlocal", "local"}:
+        write_run_metadata(
+            workdir,
+            runmode,
+            cluster_profile,
+            platform,
+            " ".join(shlex.quote(str(c)) for c in sys.argv),
+        )
+        create_runinfo(workdir)
+        runlocal(workdir, env, module_load, conda_activate, path_prepend)
+        cleanup_tempdir(workdir)
+        return
+
+    if runmode in {"run"}:
+        log_step("[run] Preparing SLURM submission")
+        check_not_already_running(workdir)
+        write_run_metadata(
+            workdir,
+            runmode,
+            cluster_profile,
+            platform,
+            " ".join(shlex.quote(str(c)) for c in sys.argv),
+        )
+        create_runinfo(workdir)
+        ensure_logs_folder(workdir)
+        log_event(workdir, "INFO", "RUN_STARTED", "Workflow execution started")
+
+        if shutil.which("sbatch") is None:
+            err("sbatch not found in PATH; cannot submit head job to Slurm")
+        sbatch_script = write_sbatch_script(
+            workdir,
+            cluster_profile,
+            apptainer_vars,
+            module_load,
+            conda_activate,
+            path_prepend,
+            partition,
+        )
+
+        log_divider()
+        write_pipeline_state_marker(
+            workdir, "running", reason="submission_started", runmode="run"
+        )
+
+        try:
+            jobid = subprocess.check_output(
+                ["sbatch", "--parsable", str(sbatch_script)], text=True
+            ).strip()
+        except subprocess.CalledProcessError:
+            write_pipeline_state_marker(
+                workdir, "failed", reason="sbatch_submission_failed", runmode="run"
+            )
+            log_error(f"Failed to submit {sbatch_script}")
+            sys.exit(1)
+
+        write_pipeline_state_marker(
+            workdir, "running", reason="sbatch_submitted", job_id=jobid, runmode="run"
+        )
+        log_event(workdir, "INFO", "SLURM_SUBMITTED", f"Job ID: {jobid}")
+
+        log_divider()
+        log_ok(
+            f"Submitted head job as sbatch job {jobid}. Output: {workdir}/logs/slurm-{jobid}.out"
+        )
+        log_next("Monitor:  squeue -u $USER")
+        log_next(f"Progress: tail -f {workdir}/logs/slurm-{jobid}.out")
+        log_next(f"Status:   ls -1 {workdir}/pipeline.*")
+        log_next(f"Sidecar:  cat {workdir}/pipeline.status.json")
+        log_divider()
+        return
+
+    err(f'Unknown RUNMODE "{runmode}"')
+
+
+if __name__ == "__main__":
+    main()

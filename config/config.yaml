@@ -1,0 +1,123 @@
+## RIBOLD config template (placeholders are replaced by the wrapper at init/reconfig)
+
+# The working dir... output will be in the results subfolder of the workdir
+workdir: "WORKDIR"
+
+# temporary directory for intermediate files that are not saved
+# (wrapper appends a random subfolder under this path)
+tempdir: "TEMP_DIR"
+
+# tab delimited samples file ... should have the following columns:
+# sampleName\tgroupName\tpath_to_R1\tpath_to_R2 (leave path_to_R2 empty for single-end)
+samples: "WORKDIR/samples.tsv"
+
+# select references .... host + additives + viruses (comma-separated), as in HAROLD:
+# host:       "hg38" # host genome, which includes the chrR rDNA contig
+# additives:  "ERCC" # options are ERCC, BAC16Insert, and 4SU1 (leave empty for none)
+# viruses:    "NC_009333.1" # leave empty for host only
+# each name must have <name>.fa and <name>.gtf in fastas_gtfs_dir; additive/viral
+# GTFs without CDS rows get their exon rows copied as CDS so they are counted.
+# Viruses available (see HAROLD config for details):
+#   NC_007605.1 EBV, NC_000898.1 HHV-6B, NC_001664.4 HHV-6A, NC_001716.2 HHV-7,
+#   NC_006273.2 HCMV, NC_009333.1 KSHV, NC_045512.2 SARS-CoV-2, MN485971.1 HIV,
+#   NC_001806.2 HSV-1 strain 17, KT899744.1 HSV-1 strain KOS, MH636806.1 MHV68
+host: "HOST"
+additives: "ADDITIVES"
+viruses: "VIRUSES"
+
+## you most probably dont need to change these
+scriptsdir: "PIPELINE_HOME/workflow/scripts"
+resourcesdir: "PIPELINE_HOME/resources"
+fastas_gtfs_dir: "REFS_DIR"
+
+# adapter trimming / read-length selection (fastp, two passes)
+trim:
+  adapter_sequence: "AGATCGGAAGAGCACACGTCT" # R1 3' adapter; set per kit
+  adapter_sequence_r2: "auto" # PE only; "auto" -> --detect_adapter_for_pe
+  trim_front: 0 # bases removed from 5' end (e.g. 4 for 4N kits)
+  trim_tail: 0 # bases removed from 3' end after adapter removal
+  min_len: 20 # length window kept after trimming (merged insert for PE)
+  max_len: 40
+  qualified_quality_phred: 15
+  pe_mode: "merge" # PE handling: "merge" (default) or "r1"
+  overlap_len_require: 10 # PE merge: min R1/R2 overlap (fastp default 30 drops short inserts)
+  min_reads: 10000 # fail a sample with fewer reads than this after trimming
+
+# contaminant removal (bowtie2 against rRNA incl. the 45S rDNA unit, tRNA, snoRNA, snRNA)
+contaminants:
+  rdna_fasta: "REFS_DIR/hg38.fa" # FASTA holding the rDNA contig (the hg38 host FASTA itself)
+  rdna_contig: "chrR" # 45S rDNA unit (44.8 kb)
+  gtfs: # regions extracted from the host FASTA
+    - "REFS_DIR/hg38_basic.rRNA_only.gtf"
+    - "REFS_DIR/hg38_basic.chrM_tRNA.gtf"
+    - "REFS_DIR/hg38.tRNAs.hg38chroms.gtf"
+  host_gtf_biotypes: ["snoRNA", "snRNA"] # also pulled from the host GTF
+  seed_length: 10 # bowtie2 -L; 10 catches reads with a 5' non-templated base plus one mismatch (15 missed them)
+  seed_mismatches: 1 # bowtie2 -N (0 or 1); 1 is more sensitive but several times slower
+
+# STAR alignment (EndToEnd, tuned for ~30 nt footprints)
+# --quantMode TranscriptomeSAM GeneCounts and sorted BAM output are always on;
+# later steps need them
+star:
+  multimap_nmax: 1 # --outFilterMultimapNmax; high-stringency default (nf-core uses 20)
+  mismatch_nmax: 2 # --outFilterMismatchNmax
+  align_ends_type: "EndToEnd" # --alignEndsType; keep EndToEnd so read 5' ends stay exact for P-site offsets
+  sjdb_overhang_min: 1 # --alignSJDBoverhangMin; lets short reads span annotated junctions
+  sam_attributes: "NH HI AS nM NM MD" # --outSAMattributes
+  extra_args: "" # any other STAR flags, passed as-is
+
+# CDS-level read counting (featureCounts; reads are single-end after trimming)
+counting:
+  feature_type: "CDS" # -t; "exon" also counts UTR reads
+  attribute_type: "gene_id" # -g; e.g. "gene_name" for symbols
+  strandedness: 1 # -s; 0 unstranded, 1 sense (most ligation Ribo-seq kits), 2 antisense
+  extra_args: "" # any other featureCounts flags, e.g. "-Q 10 -M --fraction"
+
+# riboWaltz P-site QC (transcriptome BAM)
+ribowaltz:
+  length_min: 25 # read-length window used for P-site QC
+  length_max: 35
+  min_cds_reads: 1000 # below this, write placeholder plots and status "low_counts"
+  flanking: 6 # psite(): nt around the start codon a read must cover
+  extremity: "auto" # psite(): "auto", "5end" or "3end" for offset correction
+  metaprofile_utr5l: 25 # metaprofile window (nt): 5' UTR, CDS, 3' UTR
+  metaprofile_cdsl: 40
+  metaprofile_utr3l: 25
+
+# translation efficiency (TE) from HAROLD RNA-seq CDS counts; skipped while rna_counts is ""
+# samples are paired per groupName; both runs must use the same host/additives/viruses
+te:
+  rna_counts: "" # HAROLD results/counts/cds_counts_matrix.tsv (HAROLD with featurecounts_cds.run: true)
+  rna_samples: "" # HAROLD samples.tsv (sampleName -> groupName)
+  library_size: "all" # CPM denominator: "all" CDS-assigned reads, or "host" genes only
+  min_count: 10 # TE is NA when the mean count per group is below this on either side
+  reference_group: "" # e.g. "hpi8": also report TE relative to this group
+
+# codon usage of host and virus CDSs (sequence based) and, with te.rna_counts set, codon usage vs TE
+# skipped while counts is ""; needs exactly one entry in viruses (its CDSs come from <virus>.gtf/.fa)
+codon:
+  counts: "" # HAROLD RNA-seq results/counts/cds_counts_matrix.tsv (same as te.rna_counts, not Ribo-seq); mock CPM picks the CAI reference genes
+  mock_cols: ["mock_rep1", "mock_rep2"] # columns of that matrix to average
+  n_ref: 500 # host genes in the CAI reference set
+  n_ref_large: 1000 # larger reference set for the sensitivity check
+  virus_prefix: "KT899744delRR_" # gene_id prefix of the viral CDSs; "" keeps every CDS of the viral GTF
+  n_boot: 2000 # bootstrap resamples for the codon vs TE correlation intervals
+  occupancy_min_gene_reads: 100 # codon occupancy: in-frame P-sites a gene needs to be used
+  occupancy_excl_start: 10 # codons skipped after the start codon
+  occupancy_excl_end: 5 # codons skipped before the end of the CDS
+  supply: "" # optional TSV (codon, supply) used as the codon supply in codon_demand; empty = host demand of the reference group
+  occupancy_reference_group: mock # group the others are compared with, within replicate
+  occupancy_min_frame0: 0.6 # in-frame P-site share below which a sample is flagged weak_periodicity
+
+# containers
+containers:
+  fastqc: "docker://seqinfomics/fastqc:0.12.1"
+  multiqc: "docker://multiqc/multiqc:v1.25"
+  fastp: "docker://staphb/fastp:0.24.1"
+  bowtie2: "docker://seqinfomics/bowtie2:2.5.0"
+  samtools: "docker://staphb/samtools:1.21"
+  featurecounts: "docker://seqinfomics/featurecounts:2.0.6"
+  star: "docker://nciccbr/ccbr_star_2.7.6a:latest"
+  star_ucsc_cufflinks: "docker://nciccbr/charlie_star_ucsc_cufflinks:v0.4.1"
+  ribowaltz: "docker://quay.io/biocontainers/ribowaltz:2.0--r43hdfd78af_0" # r44 build lacks txdbmaker, so create_annotation() fails
+  deeptools: "docker://seqinfomics/deeptools:3.5.6" # python 3.11 with numpy, scipy and matplotlib; runs the codon scripts

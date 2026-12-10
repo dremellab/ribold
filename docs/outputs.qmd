@@ -1,0 +1,149 @@
+---
+title: "Outputs"
+---
+
+## Layout
+
+```text
+WORKDIR/
+├── config.yaml, samples.tsv, config/rivanna/
+├── pipeline.{running,completed,failed,canceled}, pipeline.status.json
+├── logs/                                 SLURM logs of the head job and each rule
+├── ref/                                  built once per workdir
+│   ├── star_index/                       STAR index of host + additives + viruses (no GTF; GTF added at mapping)
+│   ├── ref.gtf                           host GTF plus additive/viral GTFs (exons copied as CDS where missing)
+│   ├── ref.fixed.gtf                     cleaned ref.gtf used by STAR, featureCounts, riboWaltz
+│   ├── contaminants.fa, contaminants.*.bt2   contaminant FASTA and bowtie2 index
+│   └── ribowaltz_annotation.tsv          transcript UTR/CDS lengths for riboWaltz
+└── results/
+    ├── {sample}/
+    │   ├── fastqc/                       FastQC of the raw reads
+    │   ├── trim/                         {sample}.fastp.{html,json} (trimmed FASTQ is temporary)
+    │   ├── contaminants/                 {sample}.clean.fastq.gz, {sample}.bowtie2.log
+    │   └── star/                         {sample}.Aligned.sortedByCoord.out.bam(.bai)
+    │                                     {sample}.Aligned.toTranscriptome.out.bam
+    │                                     {sample}.Log.final.out, {sample}.ReadsPerGene.out.tab
+    │                                     {sample}.idxstats.tsv (mapped reads per contig)
+    ├── counts/
+    │   ├── ribold_cds_counts.tsv
+    │   └── ribold_cds_counts.featureCounts.summary
+    ├── ribowaltz/{sample}/
+    ├── alignmentqc/
+    │   ├── alignment_summary.tsv         reads left after each step, per sample
+    │   └── alignment_summary_mqc.tsv     key columns, shown in MultiQC
+    ├── te/                               only with te.rna_counts set
+    │   ├── te_by_group.tsv               TE per gene and paired group (long format)
+    │   ├── te_matrix.tsv                 TE per gene, one column per paired group
+    │   └── te_pairing.log                groups paired or skipped, genes with TE
+    ├── codon_analysis/                   only with codon.counts set
+    │   ├── sequence_based/               codon usage of host and viral CDSs
+    │   │   ├── cds_sequences.fasta, cds_validation.tsv
+    │   │   ├── gene_codon_counts.tsv     all 64 codons, stops included
+    │   │   ├── gene_codon_frequencies.tsv, gene_rscu.tsv
+    │   │   ├── gene_amino_acid_composition.tsv
+    │   │   ├── gene_gc_content.tsv       length (nt and codons), GC, GC3
+    │   │   ├── gene_cai.tsv, codon_reference_weights.tsv
+    │   │   ├── cai_reference_sensitivity.tsv
+    │   │   ├── host_vs_virus_codon_usage.tsv, host_vs_virus_gene_metrics.tsv
+    │   │   ├── host_vs_virus_composition.tsv
+    │   │   └── plots/                    six PNG figures
+    │   ├── occupancy/<sample>/           codon occupancy from Ribo-seq P-sites, per sample
+    │   │   ├── footprint_length_distribution.tsv, gene_psite_frames.tsv
+    │   │   ├── gene_codon_psite_counts.tsv, codon_occupancy.tsv
+    │   │   └── run_summary.tsv
+    │   ├── occupancy/aggregate/          samples joined, groups compared within replicate
+    │   ├── occupancy/te/                 A-site occupancy vs CAI and TE (needs te.rna_counts)
+    │   ├── demand/                       codon demand weighted by RNA and Ribo-seq, vs a supply proxy
+    │   └── integration/                  codon usage vs TE; with te.rna_counts also set
+    ├── multiqc/multiqc_report.html
+    └── logs/{rule}/                      per-rule logs
+```
+
+## Count matrix
+
+`results/counts/ribold_cds_counts.tsv` has one row per gene and one column per
+sample, in sample-sheet order:
+
+```text
+gene_id	ctrl_1	ctrl_2	...
+```
+
+Counts are reads overlapping annotated CDS (`counting.feature_type`), summed
+per `counting.attribute_type`, on the strand set by `counting.strandedness`.
+Only uniquely mapped reads are counted with the default
+`star.multimap_nmax: 1`. The `.featureCounts.summary` file gives the assigned
+and unassigned read counts per sample and is shown in MultiQC.
+
+## riboWaltz QC
+
+`results/ribowaltz/{sample}/` contains:
+
+| File | Content |
+|---|---|
+| `{sample}.psite_offsets.tsv` | P-site offset per read length (`corrected_offset_from_5` is the one used) |
+| `{sample}.frame_summary.tsv` | `sample frame n_psites pct status`: share of CDS P-sites in each frame |
+| `{sample}.length_distribution.{png,pdf}` | read-length distribution |
+| `{sample}.frame_psite_region.{png,pdf}` | P-site frame in 5' UTR, CDS and 3' UTR |
+| `{sample}.metaprofile_start_stop.{png,pdf}` | P-site metaprofile around start and stop codons |
+| `{sample}.region_psite.{png,pdf}` | P-sites per region against region length |
+
+Good Ribo-seq data shows a read-length peak around 28–30 nt and well over 50%
+of CDS P-sites in one frame. If a sample has fewer than
+`ribowaltz.min_cds_reads` reads in the CDS, the plots are placeholders and
+`status` is `low_counts`; the rest of the pipeline still completes.
+
+## Alignment summary
+
+`results/alignmentqc/alignment_summary.tsv` has one row per sample and tracks
+how many reads are left after each step (as in HAROLD's
+`alignmentqc/alignment_summary.tsv`, extended to every RIBOLD step):
+
+| Columns | Source |
+|---|---|
+| `library_type`, `raw_reads` (read pairs for PE), `adapter_trimmed`, `removed_low_quality`, `removed_too_short` | fastp report (first pass; fastp counts both mates for PE) |
+| `trimmed_reads`, `contaminant_reads`, `clean_reads` | bowtie2 log (`trimmed_reads` is after the length window) |
+| `star_input`, `uniquely_mapped`, `multi_mapped`, `too_many_loci`, `unmapped_mismatches`, `unmapped_too_short`, `unmapped_other` | STAR `Log.final.out` |
+| `host_mapped`, `<rdna_contig>_mapped`, `<additive/virus>_mapped` | `samtools idxstats` of the sorted BAM |
+| `cds_assigned`, `no_feature`, `ambiguous` | featureCounts summary |
+| `host_cds`, `<additive/virus>_cds` | CDS count matrix, split by the genome each gene comes from |
+| `top_read_length`, `top_length_pct`, `psite_offset`, `cds_psites`, `top_frame_pct`, `ribowaltz_status` | riboWaltz (`NA` when a sample has too few CDS reads) |
+| `pct_trimmed_of_raw`, `pct_contaminant`, `pct_unique_of_clean`, `pct_cds_of_unique`, `pct_cds_of_raw`, `pct_<additive/virus>_cds` | derived |
+
+With `star.multimap_nmax: 1`, STAR reports every multi-mapper under
+`too_many_loci`, so `multi_mapped` is 0. Reads on the rDNA contig after
+contaminant removal are reads bowtie2 missed.
+
+`alignment_summary_mqc.tsv` holds the key columns as a MultiQC custom-content
+table ("RIBOLD read tracking" in the report).
+
+## Translation efficiency
+
+Written only when `te.rna_counts` points at a HAROLD CDS count matrix
+(`results/counts/cds_counts_matrix.tsv`, HAROLD with `featurecounts_cds.run: true`).
+Ribo-seq and RNA-seq samples are paired by `groupName`; groups present in only one
+sample sheet are skipped and listed in `te_pairing.log`.
+
+For each matrix, counts become CPM per sample (library size: all CDS-assigned reads,
+or host genes only with `te.library_size: host`). Per group and gene, the mean count and
+mean CPM of the replicates are taken, and TE = Ribo-seq mean CPM / RNA-seq mean CPM.
+TE is `NA` when the mean count on either side is below `te.min_count`.
+
+`te_by_group.tsv` columns: `gene_id`, `gene_name`, `genome` (host, or the additive/virus
+name), `group`, `ribo_mean_count`, `rna_mean_count`, `ribo_mean_cpm`, `rna_mean_cpm`,
+`te`, `log2_te`, and, with `te.reference_group` set, `te_rel_ref` and `log2_te_rel_ref`
+(TE divided by the reference group's TE for the same gene).
+
+Both runs must use the same host, additives and viruses, and the same counting settings
+(`counting` here, `featurecounts_cds` in HAROLD), so that gene IDs and CDS definitions
+match. Genes found in only one matrix are dropped with a warning in `te_pairing.log`.
+
+## MultiQC
+
+`results/multiqc/multiqc_report.html` collects, per sample:
+
+- FastQC on the raw reads
+- fastp trimming and, for PE, merging rates
+- bowtie2 contaminant removal (the aligned share is the contaminant fraction)
+- STAR alignment rates
+- featureCounts CDS assignment
+- RIBOLD read tracking (key columns of the alignment summary)

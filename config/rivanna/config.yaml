@@ -1,0 +1,204 @@
+# Snakemake v8+ profile for Rivanna (SLURM)
+# "rivanna" profile
+
+executor: slurm
+jobs: 200
+
+# singularity related settings
+# --deployment-method apptainer
+use-apptainer: true
+apptainer-prefix: /project/dremel_lab/workflows/singularity_images
+apptainer-args: --bind /project/dremel_lab:/project/dremel_lab --bind /standard/dremel_lab:/standard/dremel_lab --bind /sfs/gpfs/tardis/project/dremel_lab:/sfs/gpfs/tardis/project/dremel_lab --bind /sfs/ceph/standard/dremel_lab:/sfs/ceph/standard/dremel_lab --bind /sfs/weka/scratch:/sfs/weka/scratch --bind /scratch:/scratch
+
+# debugging and verbosity
+verbose: true
+printshellcmds: true
+
+# rerun settings
+rerun-triggers: [mtime, input, code, software-env]
+rerun-incomplete: true
+ignore-incomplete: false
+
+# no parameters
+notemp: false
+nolock: false
+no-hooks: false
+
+# latency and speed related
+latency-wait: 300
+max-inventory-time: 60
+
+# Logging settings
+slurm-logdir: logs
+slurm-keep-successful-logs: true
+keep-going: true
+restart-times: 3
+
+jobname: "{rule}.{wildcards}.{jobid}"
+jobscript: config/rivanna/jobscript.sh
+
+# --- Global defaults (from "__default__") ---
+default-resources:
+  threads: 2
+  mem_mb: 40960
+  runtime: 240
+  slurm_account: dremel_lab
+  slurm_partition: standard-rivanna
+  slurm_ntasks: 1
+
+# --- Per-rule overrides ---
+
+set-threads:
+  build_ref: 1
+  create_star_index: 16
+  build_contaminant_fasta: 1
+  build_contaminant_index: 8
+  fastqc_raw: 4
+  trim_adapters: 8
+  remove_contaminants: 16
+  star_align: 16
+  index_bam: 4
+  count_matrix: 8
+  ribowaltz_annotation: 1
+  ribowaltz_qc: 2
+  multiqc: 2
+  bam_idxstats: 1
+  alignment_summary: 1
+  translation_efficiency: 1
+  codon_sequence_usage: 1
+  codon_te_integration: 1
+  codon_occupancy: 1
+  codon_occupancy_aggregate: 1
+  codon_occupancy_te: 1
+  codon_demand: 1
+
+# threads are repeated under set-resources because _get_threads() reads them there
+set-resources:
+  # cat of host + additive/viral FASTAs and a streaming GTF pass; a few minutes on hg38
+  build_ref:
+    threads: 1
+    mem_mb: 8192
+    runtime: 60
+
+  # human genome STAR index needs ~32 GB
+  create_star_index:
+    threads: 16
+    mem_mb: 65536
+    runtime: 240
+
+  # pure-python extraction of a few thousand short regions; ~1 min on hg38
+  build_contaminant_fasta:
+    threads: 1
+    mem_mb: 8192
+    runtime: 60
+
+  # contaminant FASTA is a few MB
+  build_contaminant_index:
+    threads: 8
+    mem_mb: 16384
+    runtime: 120
+
+  fastqc_raw:
+    threads: 4
+    mem_mb: 16384
+    runtime: 240
+
+  trim_adapters:
+    threads: 8
+    mem_mb: 16384
+    runtime: 240
+
+  # bowtie2 on short reads against a small index; I/O bound
+  remove_contaminants:
+    threads: 16
+    mem_mb: 16384
+    runtime: 240
+
+  # STAR loads the ~30 GB human index per job (same sizing as HAROLD)
+  star_align:
+    threads: 16
+    mem_mb: 65536
+    runtime: 240
+
+  index_bam:
+    threads: 4
+    mem_mb: 8192
+    runtime: 60
+
+  count_matrix:
+    threads: 8
+    mem_mb: 16384
+    runtime: 120
+
+  # makeTxDbFromGFF on the full GENCODE GTF; runs once per workdir
+  ribowaltz_annotation:
+    threads: 1
+    mem_mb: 32768
+    runtime: 120
+
+  # riboWaltz holds the per-read table for one sample in memory
+  # GSE60040: peak ~0.35-0.45 GB per M transcriptome reads; 91 M reads peaked
+  # at 32 GB and 131 M reads ran out of memory at 32 GB
+  ribowaltz_qc:
+    threads: 2
+    mem_mb: 98304
+    runtime: 120
+
+  multiqc:
+    threads: 2
+    mem_mb: 16384
+    runtime: 60
+
+  # samtools idxstats reads only the BAM index; seconds per sample
+  bam_idxstats:
+    threads: 1
+    mem_mb: 2048
+    runtime: 30
+
+  # parses small per-sample logs and the count matrix; well under a minute
+  alignment_summary:
+    threads: 1
+    mem_mb: 4096
+    runtime: 30
+
+  # joins two count matrices and reads gene names from ref.fixed.gtf; a few minutes on hg38
+  translation_efficiency:
+    threads: 1
+    mem_mb: 8192
+    runtime: 30
+
+  # reads hg38 into memory, extracts ~20k CDSs and draws 6 plots; measured 2 min, 9.2 GB peak
+  codon_sequence_usage:
+    threads: 1
+    mem_mb: 16384
+    runtime: 30
+
+  # Spearman bootstrap CIs, regressions and plots on the codon x TE table; measured 2.5 min, 0.3 GB peak
+  codon_te_integration:
+    threads: 1
+    mem_mb: 4096
+    runtime: 30
+
+  # per sample: reads the genome BAM once and parses the host GTF; measured 1 to 2 min, 1.4 GB peak
+  codon_occupancy:
+    threads: 1
+    mem_mb: 4096
+    runtime: 15
+
+  # joins the per-sample tables and draws two plots; seconds
+  codon_occupancy_aggregate:
+    threads: 1
+    mem_mb: 4096
+    runtime: 15
+
+  # reads the codon x gene count table and the TE matrix and draws two plots; seconds to a minute
+  codon_occupancy_te:
+    threads: 1
+    mem_mb: 8192
+    runtime: 15
+
+  # reads the TE matrix and the codon x gene counts once; seconds
+  codon_demand:
+    threads: 1
+    mem_mb: 8192
+    runtime: 15

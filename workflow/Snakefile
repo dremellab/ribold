@@ -1,0 +1,96 @@
+from os.path import join
+import sys
+import os
+import pandas as pd
+import yaml
+from pathlib import Path
+from snakemake.utils import min_version
+
+# no truncations when printing pandas data frames
+pd.set_option("display.max_rows", None)
+pd.set_option("display.max_columns", None)
+pd.set_option("display.width", None)
+pd.set_option("display.max_colwidth", None)
+
+min_version("5.24")
+
+
+def log_event(level: str, event_type: str, message: str) -> None:
+    """Log to events.log and events.jsonl."""
+    import json
+    from datetime import datetime
+
+    logs_dir = Path("logs")
+    logs_dir.mkdir(parents=True, exist_ok=True)
+    timestamp = datetime.now().isoformat()
+
+    with open(logs_dir / "events.log", "a") as f:
+        f.write(f"[{timestamp}] {level}: {event_type} - {message}\n")
+
+    with open(logs_dir / "events.jsonl", "a") as f:
+        json.dump(
+            {
+                "timestamp": timestamp,
+                "level": level,
+                "event": event_type,
+                "message": message,
+            },
+            f,
+        )
+        f.write("\n")
+
+
+onsuccess:
+    print("Workflow completed successfully!")
+    log_event("INFO", "WORKFLOW_SUCCESS", "All jobs completed")
+
+
+onerror:
+    print("Workflow encountered errors!")
+    log_event("ERROR", "WORKFLOW_FAILED", "Workflow terminated with errors")
+
+
+include: "rules/init.smk"
+include: "rules/reference.smk"
+include: "rules/preprocess.smk"
+include: "rules/align.smk"
+include: "rules/count_matrix.smk"
+include: "rules/qc.smk"
+# defined only when te.rna_counts is set, so configs without a HAROLD run are unaffected
+if RUN_TE:
+
+    include: "rules/te.smk"
+# defined only when codon.counts is set
+if RUN_CODON:
+
+    include: "rules/codon.smk"
+
+
+PIPELINE_TARGETS = []
+
+PIPELINE_TARGETS.append(join(RESULTSDIR, "counts", "ribold_cds_counts.tsv"))
+PIPELINE_TARGETS.extend(
+    expand(join(RESULTSDIR, "{sample}", "star", "{sample}.Aligned.sortedByCoord.out.bam.bai"), sample=SAMPLES)
+)
+PIPELINE_TARGETS.extend(expand(join(RESULTSDIR, "ribowaltz", "{sample}", "{sample}.frame_summary.tsv"), sample=SAMPLES))
+PIPELINE_TARGETS.append(join(RESULTSDIR, "multiqc", "multiqc_report.html"))
+PIPELINE_TARGETS.append(join(RESULTSDIR, "alignmentqc", "alignment_summary.tsv"))
+if RUN_TE:
+    PIPELINE_TARGETS.append(join(RESULTSDIR, "te", "te_by_group.tsv"))
+if RUN_CODON:
+    PIPELINE_TARGETS.append(join(RESULTSDIR, "codon_analysis", "sequence_based", "host_vs_virus_composition.tsv"))
+if RUN_CODON:
+    PIPELINE_TARGETS.extend(expand(join(RESULTSDIR, "codon_analysis", "occupancy", "{sample}", "run_summary.tsv"), sample=SAMPLES))
+if RUN_CODON:
+    PIPELINE_TARGETS.append(join(RESULTSDIR, "codon_analysis", "occupancy", "aggregate", "replicate_concordance.tsv"))
+if RUN_CODON_TE:
+    PIPELINE_TARGETS.append(join(RESULTSDIR, "codon_analysis", "occupancy", "te", "slowness_vs_te_cai.tsv"))
+    PIPELINE_TARGETS.append(join(RESULTSDIR, "codon_analysis", "demand", "codon_supply_demand_ratios.tsv"))
+    PIPELINE_TARGETS.append(join(RESULTSDIR, "codon_analysis", "demand", "weighted_sequence_metrics.tsv"))
+if RUN_CODON_TE:
+    PIPELINE_TARGETS.append(join(RESULTSDIR, "codon_analysis", "integration", "integration_summary.tsv"))
+
+
+rule all:
+    input:
+        PIPELINE_TARGETS,
