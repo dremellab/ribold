@@ -20,7 +20,7 @@ quantification GTF `KT899744delRR.BK012101.quant` from
   `weighted_cai_gc3.png`: mean CAI, GC3 and GC of host and viral genes per
   time point, unweighted and weighted by RNA and Ribo-seq CPM (all viral ORFs).
 - GitHub Actions workflows that render the Quarto docs and publish them to
-  GitHub Pages, as in HAROLD: `docs-dev.yml` (pushes to `init`, under `/dev/`)
+  GitHub Pages, as in HAROLD: `docs-dev.yml` (pushes to `dev`, under `/dev/`)
   and `docs-release.yml` (`v*` tags, under `/<version>/`).
 - Alignment summary, as in HAROLD: new `bam_idxstats` and
   `alignment_summary` rules write `results/alignmentqc/alignment_summary.tsv`

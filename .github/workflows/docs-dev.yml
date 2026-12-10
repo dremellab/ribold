@@ -2,7 +2,7 @@ name: Deploy Dev Docs
 
 on:
   push:
-    branches: [init]
+    branches: [dev]
     paths:
       - 'docs/**'
       - '.github/workflows/docs-dev.yml'
