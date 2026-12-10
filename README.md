@@ -7,7 +7,7 @@ Rivanna and the Dremel Lab. Sibling pipeline to
 
 ## Status
 
-v0.1.0, in validation. From raw Ribo-seq FASTQs (single-end, paired-end, or
+v1.0.0. From raw Ribo-seq FASTQs (single-end, paired-end, or
 both in one run) RIBOLD produces a CDS-level count matrix, riboWaltz P-site
 QC and a MultiQC report. The design follows the core of nf-core/riboseq.
 

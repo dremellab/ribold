@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v1.0.0] - 2026-12-10
+
+First tagged release. The v0.1.0 and v0.2.0 entries below were internal
+development versions that were never tagged. For HSV-1 work use the
+quantification GTF `KT899744delRR.BK012101.quant` from
+[hsv1-annotation](https://github.com/dremellab/hsv1-annotation) v0.2.0.
+
 ### Added
 
 - `codon_demand` also writes `weighted_sequence_metrics.tsv` and
