@@ -20,6 +20,8 @@ website:
         menu:
           - text: "dev (current)"
             href: https://dremellab.github.io/ribold/dev/index.html
+          - text: "1.0.0"
+            href: https://dremellab.github.io/ribold/1.0.0/index.html
 
 format:
   html:
