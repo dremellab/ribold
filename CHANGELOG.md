@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Optional S3 deposit, ported from HAROLD: with `push_to_s3: true` and
+  `s3_sample_set_name` set, the new `s3_transfer_if_enabled` rule copies the
+  configs, QC (alignment summary, MultiQC), counts, TE, codon analysis and
+  riboWaltz outputs to `s3://<bucket>/_HTS/RIBOLD/<sample set>/` after every
+  other target has finished. BAMs are not transferred. Off by default.
+
 ## [v1.0.0] - 2026-12-10
 
 First tagged release. The v0.1.0 and v0.2.0 entries below were internal

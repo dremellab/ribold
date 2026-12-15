@@ -71,6 +71,7 @@ set-threads:
   codon_occupancy_aggregate: 1
   codon_occupancy_te: 1
   codon_demand: 1
+  s3_transfer_if_enabled: 1
 
 # threads are repeated under set-resources because _get_threads() reads them there
 set-resources:
@@ -202,3 +203,9 @@ set-resources:
     threads: 1
     mem_mb: 8192
     runtime: 15
+
+  # copies configs, QC, counts, TE, codon and riboWaltz outputs (~100 MB) with the AWS CLI
+  s3_transfer_if_enabled:
+    threads: 1
+    mem_mb: 4096
+    runtime: 480

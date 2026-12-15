@@ -91,6 +91,11 @@ if RUN_CODON_TE:
     PIPELINE_TARGETS.append(join(RESULTSDIR, "codon_analysis", "integration", "integration_summary.tsv"))
 
 
+# optional S3 push, runs after every other target (only if push_to_s3 and s3_sample_set_name are set)
+include: "rules/s3_transfer.smk"
+
+
 rule all:
     input:
-        PIPELINE_TARGETS,
+        *PIPELINE_TARGETS,
+        ".s3_transfer.done" if (config.get("push_to_s3", False) and config.get("s3_sample_set_name", "")) else [],

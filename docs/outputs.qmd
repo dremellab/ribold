@@ -147,3 +147,22 @@ match. Genes found in only one matrix are dropped with a warning in `te_pairing.
 - STAR alignment rates
 - featureCounts CDS assignment
 - RIBOLD read tracking (key columns of the alignment summary)
+
+## S3 deposit
+
+Off by default. Set `push_to_s3: true` and `s3_sample_set_name` in `config.yaml` and the
+`s3_transfer_if_enabled` rule copies results to the lab bucket after every other target
+has finished (credentials, bucket, prefix and storage classes are the same as in HAROLD):
+
+```
+s3://dremel-lab-bucket/_HTS/RIBOLD/<s3_sample_set_name>/
+  config/    samples.tsv, config.yaml, rivanna/config.yaml
+  qc/        alignment_summary.tsv, multiqc_report.html, multiqc_data/
+  counts/    results/counts
+  te/        results/te
+  codon_analysis/
+  ribowaltz/
+```
+
+BAMs, SJ tables and cleaned FASTQs are not transferred. Everything is stored as `GLACIER_IR`.
+A finished transfer leaves `.s3_transfer.done` in the workdir.

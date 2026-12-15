@@ -121,3 +121,15 @@ containers:
   star_ucsc_cufflinks: "docker://nciccbr/charlie_star_ucsc_cufflinks:v0.4.1"
   ribowaltz: "docker://quay.io/biocontainers/ribowaltz:2.0--r43hdfd78af_0" # r44 build lacks txdbmaker, so create_annotation() fails
   deeptools: "docker://seqinfomics/deeptools:3.5.6" # python 3.11 with numpy, scipy and matplotlib; runs the codon scripts
+  aws: "docker://seqinfomics/aws:1.44.86"
+
+# S3 transfer (optional): set push_to_s3: true to copy results to S3 after the run completes
+push_to_s3: false
+s3_pipeline_name: "RIBOLD" # pipeline name in the S3 path hierarchy
+s3_sample_set_name: "" # required if push_to_s3=true
+s3_aws_credentials_file: "/project/dremel_lab/scripts/aws/credentials"
+s3_bucket: "dremel-lab-bucket"
+s3_output_prefix: "_HTS"
+# storage classes: STANDARD, GLACIER_IR, GLACIER, INTELLIGENT_TIERING
+s3_default_storage_class: "GLACIER_IR" # for most files
+s3_large_file_storage_class: "GLACIER" # for .bam and .bai files
