@@ -11,7 +11,7 @@ rule s3_transfer_if_enabled:
     output:
         sentinel=".s3_transfer.done",
     container:
-        config["containers"]["aws"]
+        config["containers"].get("aws", "docker://seqinfomics/aws:1.44.86")
     params:
         s3_enabled=config.get("push_to_s3", False),
         pipeline_name=config.get("s3_pipeline_name", "RIBOLD"),
