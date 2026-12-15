@@ -158,6 +158,7 @@ ul.task-list li input[type="checkbox"] {
   <li><a href="#alignment-summary" id="toc-alignment-summary" class="nav-link" data-scroll-target="#alignment-summary">Alignment summary</a></li>
   <li><a href="#translation-efficiency" id="toc-translation-efficiency" class="nav-link" data-scroll-target="#translation-efficiency">Translation efficiency</a></li>
   <li><a href="#multiqc" id="toc-multiqc" class="nav-link" data-scroll-target="#multiqc">MultiQC</a></li>
+  <li><a href="#s3-deposit" id="toc-s3-deposit" class="nav-link" data-scroll-target="#s3-deposit">S3 deposit</a></li>
   </ul>
 </nav>
     </div>
@@ -357,6 +358,18 @@ ul.task-list li input[type="checkbox"] {
 <li>featureCounts CDS assignment</li>
 <li>RIBOLD read tracking (key columns of the alignment summary)</li>
 </ul>
+</section>
+<section id="s3-deposit" class="level2">
+<h2 class="anchored" data-anchor-id="s3-deposit">S3 deposit</h2>
+<p>Off by default. Set <code>push_to_s3: true</code> and <code>s3_sample_set_name</code> in <code>config.yaml</code> and the <code>s3_transfer_if_enabled</code> rule copies results to the lab bucket after every other target has finished (credentials, bucket, prefix and storage classes are the same as in HAROLD):</p>
+<pre><code>s3://dremel-lab-bucket/_HTS/RIBOLD/&lt;s3_sample_set_name&gt;/
+  config/    samples.tsv, config.yaml, rivanna/config.yaml
+  qc/        alignment_summary.tsv, multiqc_report.html, multiqc_data/
+  counts/    results/counts
+  te/        results/te
+  codon_analysis/
+  ribowaltz/</code></pre>
+<p>BAMs, SJ tables and cleaned FASTQs are not transferred. Everything is stored as <code>GLACIER_IR</code>. A finished transfer leaves <code>.s3_transfer.done</code> in the workdir.</p>
 
 
 </section>

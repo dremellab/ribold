@@ -91,6 +91,13 @@
     "text": "MultiQC\nresults/multiqc/multiqc_report.html collects, per sample:\n\nFastQC on the raw reads\nfastp trimming and, for PE, merging rates\nbowtie2 contaminant removal (the aligned share is the contaminant fraction)\nSTAR alignment rates\nfeatureCounts CDS assignment\nRIBOLD read tracking (key columns of the alignment summary)"
   },
   {
+    "objectID": "outputs.html#s3-deposit",
+    "href": "outputs.html#s3-deposit",
+    "title": "Outputs",
+    "section": "S3 deposit",
+    "text": "S3 deposit\nOff by default. Set push_to_s3: true and s3_sample_set_name in config.yaml and the s3_transfer_if_enabled rule copies results to the lab bucket after every other target has finished (credentials, bucket, prefix and storage classes are the same as in HAROLD):\ns3://dremel-lab-bucket/_HTS/RIBOLD/&lt;s3_sample_set_name&gt;/\n  config/    samples.tsv, config.yaml, rivanna/config.yaml\n  qc/        alignment_summary.tsv, multiqc_report.html, multiqc_data/\n  counts/    results/counts\n  te/        results/te\n  codon_analysis/\n  ribowaltz/\nBAMs, SJ tables and cleaned FASTQs are not transferred. Everything is stored as GLACIER_IR. A finished transfer leaves .s3_transfer.done in the workdir."
+  },
+  {
     "objectID": "index.html",
     "href": "index.html",
     "title": "RIBOLD",
